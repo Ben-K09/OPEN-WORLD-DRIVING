@@ -15,16 +15,24 @@ Run the project through a local web server (for example, VS Code Live Server). T
 - **WASD** — walk / drive
 - **Shift** — sprint on foot
 - **E** — enter or exit a nearby car
-- **Space** — handbrake
+- **Space** — handbrake while driving
+- **N** — start the next city activity
+- **T** — cycle day / night / rain
 - **Mouse** — look around (click the game to capture the mouse)
 
 ## Current features
 - Procedurally generated city blocks, roads, trees, streetlights and window details
+- Distinct landmarks: a fuel stop, landscaped pocket park and industrial yard
+- Mission system with delivery routes, city checkpoint runs and a parking challenge
+- Checkpoint markers, mission progress, completion notifications and in-game cash rewards
+- Cycle between daylight, night lighting and rainy weather; rain particles and wet-look road materials
+- Animated traffic signal lights at selected intersections
 - Instanced city geometry to reduce draw calls
 - Five original fictional vehicle designs: Raven R coupe, Metro S sedan, Atlas X SUV, Zip compact and Veloce GT
 - Metallic clear-coat paint with a generated studio environment map for stronger reflections
 - More vehicle details: sloped glass, side windows, doors, mirrors, grille, bumpers, alloy wheels, cabin seats, spoilers and roof rails
-- Drivable player vehicles with acceleration, steering, braking and wheel rotation
+- Drivable player vehicles with acceleration, steering, braking, handbrake and wheel rotation
+- Lightweight suspension movement and vehicle collision response
 - Ambient AI traffic moving along the road grid
 - Basic collision checks against buildings and other vehicles
 - Third-person character with a visible face, hair and animated arms and legs
@@ -36,4 +44,4 @@ Run the project through a local web server (for example, VS Code Live Server). T
 - PBR-style materials, planar plaza reflection, bloom, atmospheric fog, light shafts and colour grading
 
 ## Notes
-This is an evolving prototype. Vehicle physics and collision are intentionally lightweight. Vehicle designs are original fictional shapes rather than exact copies of real manufacturers. Pedestrian personalities are ambient behaviours, not conversational AI. Character animation is procedural rather than motion-captured. More systems can be layered in without changing the GitHub Pages deployment.
+This is an evolving prototype. Vehicle physics, traffic signals and collision are intentionally lightweight. Weather and time-of-day are manually cycled rather than running on a real-time clock. Vehicle designs are original fictional shapes rather than exact copies of real manufacturers. Pedestrian personalities are ambient behaviours, not conversational AI. Character animation is procedural rather than motion-captured. More systems can be layered in without changing the GitHub Pages deployment.
