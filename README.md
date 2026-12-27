@@ -21,13 +21,16 @@ Run the project through a local web server (for example, VS Code Live Server). T
 ## Current features
 - Procedurally generated city blocks, roads, trees, streetlights and window details
 - Instanced city geometry to reduce draw calls
+- Five fictional vehicle silhouettes: sport coupe, sedan, SUV, compact hatchback and grand tourer
+- Glossy metallic paint with clear-coat highlights, glass, lighting, spoilers and model-specific proportions
 - Drivable player vehicles with acceleration, steering, braking and wheel rotation
 - Ambient AI traffic moving along the road grid
 - Basic collision checks against buildings and other vehicles
-- Third-person character with animated arms and legs while walking
+- Third-person character with a visible face, hair and animated arms and legs
+- 28 pedestrians with varied appearances, outfits, walking speeds and simple behaviour profiles (commuters, strollers, curious walkers, joggers and daydreamers)
 - Enter/exit vehicle interaction
 - HUD speedometer, district label, interaction prompts and minimap
 - PBR-style materials, planar plaza reflection, bloom, atmospheric fog, light shafts and colour grading
 
 ## Notes
-This is an evolving prototype. Vehicle physics and collision are intentionally lightweight, and the character uses procedural placeholder animation rather than a motion-captured animation rig. More systems can be layered in without changing the GitHub Pages deployment.
+This is an evolving prototype. Vehicle physics and collision are intentionally lightweight. Pedestrian personalities are simple ambient behaviours, not full conversational AI, and character animation is procedural rather than motion-captured. More systems can be layered in without changing the GitHub Pages deployment.
