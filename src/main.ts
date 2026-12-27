@@ -201,7 +201,7 @@ referenceCarLoader.load('./models/gullwing-door-supercar.glb',(gltf)=>{
  const referenceCar=gltf.scene;
  referenceCar.name='Gullwing Supercar';
  referenceCar.scale.setScalar(2.35);
- referenceCar.position.set(-24.5,.05,-44.5);
+ referenceCar.position.set(170,.05,170);
  referenceCar.traverse((obj)=>{
   if(obj instanceof THREE.Mesh){
    obj.castShadow=true;obj.receiveShadow=true;
