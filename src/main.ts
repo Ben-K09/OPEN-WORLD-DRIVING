@@ -324,7 +324,36 @@ function spawnPedestrians(){
 }
 await startupStage('Spawning pedestrians and vehicles…');
 spawnPedestrians();
-let activeCar=null, yaw=0,pitch=.16,mouseDown=false,keys={},last=performance.now(),walkTime=0,jumpVelocity=0;
+let activeCar=null, yaw=0,pitch=.16,mouseDown=false,keys={},padKeys={},last=performance.now(),walkTime=0,jumpVelocity=0;
+let activeGamepadIndex=-1;
+const previousPadButtons=[];
+function down(code){return !!(keys[code]||padKeys[code]);}
+function axisValue(value,deadzone=.16){return Math.abs(value)<deadzone?0:(Math.abs(value)-deadzone)/(1-deadzone)*Math.sign(value);}
+function pollController(dt){
+ const pads= navigator.getGamepads?navigator.getGamepads():[];
+ let pad=activeGamepadIndex>=0?pads[activeGamepadIndex]:null;
+ if(!pad){pad=Array.from(pads).find(Boolean)||null;activeGamepadIndex=pad?pad.index:-1;}
+ for(const code of ['KeyW','KeyA','KeyS','KeyD','ShiftLeft','Space'])padKeys[code]=false;
+ if(!pad)return;
+ const pressed=(index)=>!!pad.buttons[index]?.pressed;
+ const edge=(index)=>pressed(index)&&!previousPadButtons[index];
+ const lx=axisValue(pad.axes[0]||0),ly=axisValue(pad.axes[1]||0),rx=axisValue(pad.axes[2]||0),ry=axisValue(pad.axes[3]||0);
+ padKeys.KeyA=lx<-.18;padKeys.KeyD=lx>.18;padKeys.KeyW=ly<-.18;padKeys.KeyS=ly>.18;
+ padKeys.ShiftLeft=pressed(4);
+ padKeys.Space=pressed(1);
+ const triggerBrake=Math.max(pad.buttons[6]?.value||0,pressed(6)?1:0);
+ const triggerGas=Math.max(pad.buttons[7]?.value||0,pressed(7)?1:0);
+ if(triggerGas>.12)padKeys.KeyW=true;
+ if(triggerBrake>.12)padKeys.KeyS=true;
+ yaw-=rx*2.25*dt;pitch=THREE.MathUtils.clamp(pitch+ry*1.45*dt,-.25,.72);
+ if(edge(0))enterExit();
+ if(edge(2)&&!activeCar&&player.position.y<=.01)jumpVelocity=7.2;
+ if(edge(3))setWorldMode();
+ if(edge(5))startMission();
+ for(let i=0;i<pad.buttons.length;i++)previousPadButtons[i]=pressed(i);
+}
+addEventListener('gamepadconnected',e=>{activeGamepadIndex=e.gamepad.index;notify('CONTROLLER CONNECTED · '+e.gamepad.id);});
+addEventListener('gamepaddisconnected',e=>{if(activeGamepadIndex===e.gamepad.index)activeGamepadIndex=-1;notify('CONTROLLER DISCONNECTED');});
 let cash=0,mission=null,missionIndex=0,worldMode=0;
 const objectiveEl=document.getElementById('objective'),cashEl=document.getElementById('cash'),worldStateEl=document.getElementById('worldState');
 const missionTypes=[
@@ -483,13 +512,13 @@ const cameraTarget=new THREE.Vector3(),desiredCam=new THREE.Vector3();
 const prompt=document.getElementById('prompt'),modeEl=document.getElementById('mode'),speedEl=document.getElementById('speed');
 function nearestCar(){let best=null,dist=6;for(const c of cars){const d=c.mesh.position.distanceTo(player.position);if(d<dist){dist=d;best=c;}}return best;}
 function enterExit(){if(activeCar){const leaving=activeCar;player.visible=true;player.position.copy(leaving.mesh.position).add(new THREE.Vector3(2.8,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),leaving.heading));activeCar=null;notify('ON FOOT');}else{const c=nearestCar();if(c){activeCar=c;player.visible=false;notify(c.isSpecial?'ONYX GT SPIDER · READY':'VEHICLE ENTERED');}else notify('NO VEHICLE NEARBY');}}
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)enterExit();});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)enterExit();if(e.code==='KeyN'&&!e.repeat)startMission();if(e.code==='KeyT'&&!e.repeat)setWorldMode();if(e.code==='Space'&&!e.repeat&&!activeCar&&player.position.y<=.01)jumpVelocity=7.2;});
 addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat)startMission();if(e.code==='KeyT'&&!e.repeat)setWorldMode();if(e.code==='Space'&&!e.repeat&&!activeCar&&player.position.y<=.01)jumpVelocity=7.2;});
 renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock?.());
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0015,-.25,.72);}});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 function update(dt){
+ pollController(dt);
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(forward.z,0,-forward.x);
  if(activeCar){
   const c=activeCar;const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0);const steer=(keys.KeyD?1:0)-(keys.KeyA?1:0);
