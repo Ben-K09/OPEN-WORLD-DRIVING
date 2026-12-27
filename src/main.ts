@@ -521,9 +521,9 @@ function update(dt){
  pollController(dt);
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(forward.z,0,-forward.x);
  if(activeCar){
-  const c=activeCar;const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0);const steer=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const c=activeCar;const throttle=(down('KeyW')?1:0)-(down('KeyS')?1:0);const steer=(down('KeyD')?1:0)-(down('KeyA')?1:0);
   c.damageCooldown=Math.max(0,(c.damageCooldown||0)-dt);
-  const accel=throttle*19;c.speed+=accel*dt;c.speed*=Math.pow(keys.Space?.88:throttle===0?.972:.991,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-15,42);
+  const accel=throttle*19;c.speed+=accel*dt;c.speed*=Math.pow(down('Space')?.88:throttle===0?.972:.991,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-15,42);
   c.heading-=steer*dt*1.55*(.25+Math.min(Math.abs(c.speed)/16,1))*Math.sign(c.speed||1);
   const oldX=c.mesh.position.x,oldZ=c.mesh.position.z;
   const nx=oldX+Math.sin(c.heading)*c.speed*dt,nz=oldZ+Math.cos(c.heading)*c.speed*dt;
@@ -540,8 +540,8 @@ function update(dt){
   speedEl.innerHTML=String(Math.round(Math.abs(c.speed)*3.6)).padStart(3,'0')+' <small style="font-size:10px">KM/H</small>';
   modeEl.textContent='IN VEHICLE';
  }else{
-  let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
-  if(move.lengthSq()>0){move.normalize();const v=(keys.ShiftLeft?10:6)*dt;const nx=player.position.x+move.x*v,nz=player.position.z+move.z*v;if(!blocked(nx,nz,.65)){player.position.set(nx,player.position.y,nz);}player.rotation.y=Math.atan2(move.x,move.z);walkTime+=dt*(keys.ShiftLeft?15:10);}
+  let move=new THREE.Vector3();if(down('KeyW'))move.add(forward);if(down('KeyS'))move.sub(forward);if(down('KeyD'))move.add(right);if(down('KeyA'))move.sub(right);
+  if(move.lengthSq()>0){move.normalize();const v=(down('ShiftLeft')?10:6)*dt;const nx=player.position.x+move.x*v,nz=player.position.z+move.z*v;if(!blocked(nx,nz,.65)){player.position.set(nx,player.position.y,nz);}player.rotation.y=Math.atan2(move.x,move.z);walkTime+=dt*(down('ShiftLeft')?15:10);}
   player.position.x=THREE.MathUtils.clamp(player.position.x,-extent*spacing,extent*spacing);player.position.z=THREE.MathUtils.clamp(player.position.z,-extent*spacing,extent*spacing);
   jumpVelocity-=18*dt;player.position.y=Math.max(0,player.position.y+jumpVelocity*dt);if(player.position.y===0)jumpVelocity=0;
   const moving=move.lengthSq()>0;legs[0].rotation.x=player.position.y>.02?-.55:moving?Math.sin(walkTime)*.72:0;legs[1].rotation.x=player.position.y>.02?-.55:moving?Math.sin(walkTime+Math.PI)*.72:0;arms[0].rotation.x=player.position.y>.02?-.7:moving?Math.sin(walkTime+Math.PI)*.55:0;arms[1].rotation.x=player.position.y>.02?-.7:moving?Math.sin(walkTime)*.55:0;torso.position.y=1.38+(moving?Math.abs(Math.sin(walkTime*2))*.035:0);
