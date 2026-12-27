@@ -72,8 +72,8 @@ const city=new THREE.Group();scene.add(city);
 const roadWidth=13, block=38, spacing=block+roadWidth, extent=5;
 const roadGeo=new THREE.PlaneGeometry(roadWidth,extent*spacing*2+spacing);
 const lineMat=new THREE.MeshBasicMaterial({color:0xe4c878});
-for(let i=-extent;i<=extent;i++){
- const p=i*spacing;
+for(let i=-extent;i<extent;i++){
+ const p=(i+.5)*spacing;
  const vertical=new THREE.Mesh(roadGeo,roadMat);vertical.rotation.x=-Math.PI/2;vertical.position.set(p,-.105,0);vertical.receiveShadow=true;city.add(vertical);
  const horizontal=new THREE.Mesh(roadGeo,roadMat);horizontal.rotation.x=-Math.PI/2;horizontal.rotation.z=Math.PI/2;horizontal.position.set(0,-.105,p);horizontal.receiveShadow=true;city.add(horizontal);
  const line=new THREE.Mesh(new THREE.PlaneGeometry(.16,extent*spacing*2+spacing),lineMat);line.rotation.x=-Math.PI/2;line.position.set(p,-.09,0);city.add(line);
@@ -141,11 +141,11 @@ function makeCar(color=0x1f91b9){
  g.userData.wheels=wheels;return g;
 }
 const cars=[];
-for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50][i%5]);car.position.set(-28+(i%3)*28,.05,24+Math.floor(i/3)*18);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true});}
+for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50][i%5]);car.position.set((i%3-1)*spacing+spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true});}
 // Ambient traffic follows the city grid. These vehicles are autonomous and collide with the player.
 const traffic=[];
 for(let i=0;i<12;i++){
- const axis=i%2===0?'x':'z', lane=(Math.floor(i/2)%5-2)*spacing, dir=i%4<2?1:-1;
+ const axis=i%2===0?'x':'z', lane=(Math.floor(i/2)%5-2)*spacing+spacing/2, dir=i%4<2?1:-1;
  const mesh=makeCar([0x36a7bd,0xd5dce2,0xc85c52,0x5b8d63,0xc19b55][i%5]);
  const pos=-extent*spacing+((i*37)% (extent*spacing*2));
  mesh.position.set(axis==='x'?pos:lane,.05,axis==='z'?pos:lane);
@@ -159,7 +159,7 @@ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),skin);head.positio
 const legGeo=new THREE.CapsuleGeometry(.13,.58,3,6),legs=[],arms=[];
 for(const x of [-.17,.17]){const pivot=new THREE.Group();pivot.position.set(x,.86,0);const leg=new THREE.Mesh(legGeo,pants);leg.position.y=-.28;pivot.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.4),shoe);foot.position.set(0,-.62,.08);pivot.add(foot);player.add(pivot);legs.push(pivot);}
 for(const x of [-.43,.43]){const pivot=new THREE.Group();pivot.position.set(x,1.65,0);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),shirt);arm.position.y=-.27;pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),skin);hand.position.y=-.55;pivot.add(hand);player.add(pivot);arms.push(pivot);}
-player.position.set(0,0,8);
+player.position.set(29.5,0,-44.5);
 let activeCar=null, yaw=0,pitch=.16,mouseDown=false,keys={},last=performance.now(),walkTime=0;
 const mapCanvas=document.getElementById('mapCanvas'),mapCtx=mapCanvas.getContext('2d'),toast=document.getElementById('toast');let toastTimer=0;
 function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1700);}
@@ -169,7 +169,7 @@ function blocked(x,z,r=1){
 }
 function drawMap(){
  const ctx=mapCtx,w=300,h=300,scale=1.72;ctx.clearRect(0,0,w,h);ctx.fillStyle='#101c27';ctx.fillRect(0,0,w,h);
- ctx.strokeStyle='#465664';ctx.lineWidth=roadWidth*scale;for(let i=-extent;i<=extent;i++){const p=150+i*spacing*scale;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,300);ctx.stroke();ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(300,p);ctx.stroke();}
+ ctx.strokeStyle='#465664';ctx.lineWidth=roadWidth*scale;for(let i=-extent;i<extent;i++){const p=150+(i+.5)*spacing*scale;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,300);ctx.stroke();ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(300,p);ctx.stroke();}
  ctx.fillStyle='#91a6b0';for(const b of buildings){const x=150+b.x*scale,z=150+b.z*scale;ctx.fillRect(x-b.w*scale/2,z-b.d*scale/2,b.w*scale,b.d*scale);}
  ctx.fillStyle='#e4bd68';for(const t of traffic){ctx.beginPath();ctx.arc(150+t.mesh.position.x*scale,150+t.mesh.position.z*scale,3.5,0,Math.PI*2);ctx.fill();}
  const p=activeCar?activeCar.mesh.position:player.position;ctx.save();ctx.translate(150+p.x*scale,150+p.z*scale);ctx.rotate(-(activeCar?activeCar.heading:player.rotation.y));ctx.fillStyle='#68d5ff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
