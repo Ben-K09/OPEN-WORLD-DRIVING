@@ -8,6 +8,9 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const mount=document.getElementById('game'), loading=document.getElementById('loading');
+if(!mount||!loading)throw new Error('Game container or loading screen is missing.');
+loading.innerHTML='BUILDING YOUR WORLD<small>Preparing the city, vehicles and pedestrians…</small>';
+
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91b8d1); scene.fog=new THREE.FogExp2(0x91b8d1,.0026);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
