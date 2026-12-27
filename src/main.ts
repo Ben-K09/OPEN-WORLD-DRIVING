@@ -285,9 +285,63 @@ const missionTypes=[
 const routeMarker=new THREE.Group();scene.add(routeMarker);
 const markerRing=new THREE.Mesh(new THREE.TorusGeometry(3.2,.16,8,40),new THREE.MeshBasicMaterial({color:0x55dfff}));markerRing.rotation.x=Math.PI/2;routeMarker.add(markerRing);
 const markerBeam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.5,8,12,1,true),new THREE.MeshBasicMaterial({color:0x55dfff,transparent:true,opacity:.28,depthWrite:false}));markerBeam.position.y=4;routeMarker.add(markerBeam);routeMarker.visible=false;
-function setTarget(){const q=mission.points[mission.step];routeMarker.position.set(q[0],.25,q[1]);objectiveEl.innerHTML='<b>'+mission.name+'</b><br>'+mission.detail+'<br>Stop '+(mission.step+1)+' / '+mission.points.length+' · Reward 
+function setTarget(){
+ const q=mission.points[mission.step];
+ routeMarker.position.set(q[0],.25,q[1]);
+ routeMarker.visible=true;
+ objectiveEl.innerHTML='<b>'+mission.name+'</b><br>'+mission.detail+'<br>Stop '+(mission.step+1)+' / '+mission.points.length+' · Reward $'+mission.reward;
+}
+function startMission(){
+ if(mission){mission=null;routeMarker.visible=false;objectiveEl.textContent='Activity cancelled. Press N to start another.';notify('ACTIVITY CANCELLED');return;}
+ const type=missionTypes[missionIndex%missionTypes.length];missionIndex++;
+ mission={name:type.name,points:type.points.map(p=>[p[0],p[1]]),reward:type.reward,detail:type.detail,step:0};
+ setTarget();notify(mission.name+' STARTED');
+}
+function updateMission(){
+ if(!mission||!activeCar)return;
+ const q=mission.points[mission.step],p=activeCar.mesh.position;
+ const distance=Math.hypot(p.x-q[0],p.z-q[1]);
+ const parking=mission.name==='PARKING CHALLENGE';
+ if(distance<(parking?5.2:5.5)&&(!parking||Math.abs(activeCar.speed)<2.2)){
+  mission.step++;
+  if(mission.step>=mission.points.length){
+   cash+=mission.reward;cashEl.textContent='$'+cash;routeMarker.visible=false;
+   objectiveEl.innerHTML='<b>ACTIVITY COMPLETE</b><br>Reward received: $'+mission.reward;
+   notify('ACTIVITY COMPLETE · +$'+mission.reward);mission=null;
+  }else{setTarget();notify('CHECKPOINT '+mission.step+' COMPLETE');}
+ }
+}
+function setWorldMode(){
+ worldMode=(worldMode+1)%3;
+ const night=worldMode===1,wet=worldMode===2;
+ sun.intensity=night?.38:wet?1.65:2.55;
+ fill.intensity=night?.2:wet?.38:.5;
+ scene.background.set(night?0x101b32:wet?0x526b7d:0x91b8d1);
+ scene.fog.color.set(night?0x101b32:wet?0x526b7d:0x91b8d1);
+ scene.fog.density=wet?.004:night?.0035:.0026;
+ roadMat.roughness=wet?.3:.98;groundMat.roughness=wet?.48:1;
+ rain.visible=wet;
+ worldStateEl.textContent=night?'NIGHT · CLEAR':wet?'OVERCAST · RAIN':'DAY · CLEAR';
+ notify(worldStateEl.textContent);
+}
 const mapCanvas=document.getElementById('mapCanvas'),mapCtx=mapCanvas.getContext('2d'),toast=document.getElementById('toast');let toastTimer=0;
 function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1700);}
+
+const rainCount=720,rainPositions=new Float32Array(rainCount*3);
+for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*70;rainPositions[i*3+1]=Math.random()*45;rainPositions[i*3+2]=(Math.random()-.5)*70;}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xb8d9ee,size:.12,transparent:true,opacity:.48,depthWrite:false}));rain.visible=false;scene.add(rain);
+const signals=[];
+for(let i=-2;i<=2;i+=2)for(let j=-2;j<=2;j+=2){
+ const x=i*spacing,z=j*spacing;
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,4.8,8),poleMat);pole.position.set(x+5,2.4,z+5);scene.add(pole);
+ const lamps=[];
+ for(let k=0;k<3;k++){
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),new THREE.MeshBasicMaterial({color:[0xff3333,0xffc84b,0x35e080][k],transparent:true,opacity:k===0?1:.18}));
+  bulb.position.set(x+5,4.15-k*.62,z+5.12);scene.add(bulb);lamps.push(bulb);
+ }
+ signals.push(lamps);
+}
 function blocked(x,z,r=1){
  for(const b of buildings){if(Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r)return true;}
  return false;
