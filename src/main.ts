@@ -155,6 +155,7 @@ function makeCar(color=0x1f91b9,styleIndex=1){
  }
  const bumper=new THREE.Mesh(new THREE.BoxGeometry(st.body[0]*.98,.19,.2),dark);bumper.position.set(0,.48,st.body[2]/2+.035);g.add(bumper);
  const rearBumper=new THREE.Mesh(new THREE.BoxGeometry(st.body[0]*.98,.18,.18),dark);rearBumper.position.set(0,.47,-st.body[2]/2-.03);g.add(rearBumper);
+ const damageParts=[bumper,rearBumper];
  const grille=new THREE.Mesh(new THREE.BoxGeometry(st.name.includes('SUV')?1.05:.78,.24,.045),trim);grille.position.set(0,.72,st.body[2]/2+.13);g.add(grille);
  const headMat=new THREE.MeshStandardMaterial({color:0xeafaff,emissive:0x8bcfff,emissiveIntensity:1.2});
  const tailMat=new THREE.MeshStandardMaterial({color:0xff344c,emissive:0x8f0014,emissiveIntensity:.8});
@@ -169,7 +170,7 @@ function makeCar(color=0x1f91b9,styleIndex=1){
  for(const x of [-.48,.48]){const seat=new THREE.Mesh(new THREE.BoxGeometry(.42,.5,.42),seatMat);seat.position.set(x,1.04,-.22);g.add(seat);}
  const wheelGeo=new THREE.CylinderGeometry(st.wheelR,st.wheelR,.3,24),wheels=[];
  for(const x of [-st.wheelX,st.wheelX])for(const z of [-st.wheelZ,st.wheelZ]){
-  const w=new THREE.Group();w.position.set(x,st.wheelR,z);
+  const w=new THREE.Group();w.position.set(x,st.wheelR,z);w.userData.baseY=st.wheelR;w.userData.phase=wheels.length*1.7;
   const tire=new THREE.Mesh(wheelGeo,rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(st.wheelR*.58,st.wheelR*.58,.315,18),alloy);rim.rotation.z=Math.PI/2;w.add(rim);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.325,12),dark);hub.rotation.z=Math.PI/2;w.add(hub);g.add(w);wheels.push(w);
@@ -177,7 +178,7 @@ function makeCar(color=0x1f91b9,styleIndex=1){
  if(st.spoiler){const wing=new THREE.Mesh(new THREE.BoxGeometry(st.body[0]*.88,.1,.34),paint);wing.position.set(0,st.roof-.12,-st.body[2]*.43);g.add(wing);for(const x of [-.62,.62]){const post=new THREE.Mesh(new THREE.BoxGeometry(.07,.32,.08),trim);post.position.set(x,st.roof-.3,-st.body[2]*.43);g.add(post);}}
  if(st.scoop){const scoop=new THREE.Mesh(new THREE.BoxGeometry(.62,.12,.42),dark);scoop.position.set(0,bodyY+.39,.15);g.add(scoop);}
  if(st.roofRack){for(const x of [-.72,.72]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.07,.09,1.85),alloy);rail.position.set(x,2.2,-.18);g.add(rail);}}
- g.userData.wheels=wheels;g.userData.modelName=st.name;return g;
+ g.userData.wheels=wheels;g.userData.damageParts=damageParts;g.userData.modelName=st.name;return g;
 }
 // Distinct landmarks: fuel stop, pocket park and industrial yard.
 function landmarkBox(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.78,.08));m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;city.add(m);return m;}
@@ -191,7 +192,7 @@ function makeLandmarks(){
 }
 makeLandmarks();
 const cars=[];
-for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50,0x20242b,0x3c9b72,0xe4a3a9,0x805a42][i%9],i%5);car.position.set(spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true});}
+for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50,0x20242b,0x3c9b72,0xe4a3a9,0x805a42][i%9],i%5);car.position.set(spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true,damageCooldown:0});}
 // Ambient traffic follows the city grid. These vehicles are autonomous and collide with the player.
 const traffic=[];
 for(let i=0;i<12;i++){
@@ -200,7 +201,7 @@ for(let i=0;i<12;i++){
  const pos=-extent*spacing+((i*37)% (extent*spacing*2));
  mesh.position.set(axis==='x'?pos:lane,.05,axis==='z'?pos:lane);
  mesh.rotation.y=axis==='x'?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI);
- scene.add(mesh);traffic.push({mesh,axis,lane,dir,speed:7+(i%4)*1.8,heading:mesh.rotation.y});
+ scene.add(mesh);traffic.push({mesh,axis,lane,dir,speed:7+(i%4)*1.8,heading:mesh.rotation.y,damageCooldown:0});
 }
 const player=new THREE.Group();scene.add(player);
 const skin=mat(0xd3a17c,.78),shirt=mat(0x263d57,.82),pants=mat(0x202733,.9),shoe=mat(0x101419,.86),shirtDark=mat(0x1a2d40,.9);
@@ -279,7 +280,7 @@ function spawnPedestrians(){
    {speed:1.0,pause:.02,turn:.45}
   ];
   const profile=profiles[i%profiles.length];
-  pedestrians.push({mesh:g,dir:new THREE.Vector3(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),speed:profile.speed,phase:rand()*6,pause:0,pauseChance:profile.pause,turn:profile.turn,personality:pedNames[i%pedNames.length],reaction:0});
+  pedestrians.push({mesh:g,dir:new THREE.Vector3(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),speed:profile.speed,phase:rand()*6,pause:0,pauseChance:profile.pause,turn:profile.turn,personality:pedNames[i%pedNames.length],reaction:0,fallen:false,fallTimer:0,hitCooldown:0});
  }
 }
 await startupStage('Spawning pedestrians and vehicles…');
@@ -336,6 +337,60 @@ function setWorldMode(){
 const mapCanvas=document.getElementById('mapCanvas'),mapCtx=mapCanvas.getContext('2d'),toast=document.getElementById('toast');let toastTimer=0;
 function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1700);}
 
+// Pooled impact particles and detachable bodywork keep collision effects inexpensive.
+const impactCount=260,impactPositions=new Float32Array(impactCount*3),impactColors=new Float32Array(impactCount*3);
+const impactVelocity=Array.from({length:impactCount},()=>new THREE.Vector3()),impactLife=new Float32Array(impactCount);
+const impactGeo=new THREE.BufferGeometry();impactGeo.setAttribute('position',new THREE.BufferAttribute(impactPositions,3));impactGeo.setAttribute('color',new THREE.BufferAttribute(impactColors,3));
+const impactPoints=new THREE.Points(impactGeo,new THREE.PointsMaterial({size:.14,vertexColors:true,transparent:true,opacity:.92,depthWrite:false,blending:THREE.AdditiveBlending}));
+impactPoints.frustumCulled=false;scene.add(impactPoints);let impactCursor=0;
+function emitImpact(position,power=1,color=0xffb45c){
+ const tint=new THREE.Color(color),count=Math.min(34,Math.round(12+power*4));
+ for(let n=0;n<count;n++){
+  const i=impactCursor++%impactCount,angle=Math.random()*Math.PI*2,speed=(2+Math.random()*5)*Math.min(2,power);
+  impactPositions[i*3]=position.x;impactPositions[i*3+1]=position.y+.25;impactPositions[i*3+2]=position.z;
+  impactVelocity[i].set(Math.cos(angle)*speed,(.25+Math.random()*1.5)*speed*.45,Math.sin(angle)*speed);impactLife[i]=.35+Math.random()*.55;
+  impactColors[i*3]=tint.r;impactColors[i*3+1]=tint.g;impactColors[i*3+2]=tint.b;
+ }
+ impactGeo.attributes.position.needsUpdate=true;impactGeo.attributes.color.needsUpdate=true;
+}
+function updateImpactParticles(dt){
+ for(let i=0;i<impactCount;i++){if(impactLife[i]<=0)continue;impactLife[i]-=dt;impactVelocity[i].y-=10*dt;
+  impactPositions[i*3]+=impactVelocity[i].x*dt;impactPositions[i*3+1]+=impactVelocity[i].y*dt;impactPositions[i*3+2]+=impactVelocity[i].z*dt;
+  if(impactPositions[i*3+1]<.05){impactPositions[i*3+1]=.05;impactVelocity[i].y*=-.22;impactVelocity[i].x*=.65;impactVelocity[i].z*=.65;}
+ }
+ impactGeo.attributes.position.needsUpdate=true;
+}
+const looseParts=[];
+function damageVehicle(vehicle,power=1){
+ if(!vehicle||vehicle.damageCooldown>0)return;const part=vehicle.mesh.userData.damageParts?.find(item=>item.visible);if(!part)return;
+ vehicle.damageCooldown=1.1;vehicle.mesh.updateMatrixWorld(true);
+ const worldPosition=new THREE.Vector3();part.getWorldPosition(worldPosition);const worldQuaternion=new THREE.Quaternion();part.getWorldQuaternion(worldQuaternion);
+ const debris=new THREE.Mesh(part.geometry.clone(),part.material.clone());debris.position.copy(worldPosition);debris.quaternion.copy(worldQuaternion);debris.castShadow=true;scene.add(debris);
+ const direction=new THREE.Vector3(Math.sin(vehicle.heading||vehicle.mesh.rotation.y),.25,Math.cos(vehicle.heading||vehicle.mesh.rotation.y));
+ looseParts.push({mesh:debris,velocity:direction.multiplyScalar(2+Math.min(8,power*.35)).add(new THREE.Vector3((Math.random()-.5)*2,2+Math.random()*2,(Math.random()-.5)*2)),spin:new THREE.Vector3(Math.random()*5,Math.random()*5,Math.random()*5),life:5});
+ part.visible=false;emitImpact(worldPosition,Math.min(3,power*.12),0xffbd72);notify('VEHICLE BODYWORK DAMAGED');
+}
+function updateLooseParts(dt){
+ for(let i=looseParts.length-1;i>=0;i--){const item=looseParts[i];item.life-=dt;item.velocity.y-=9.8*dt;item.mesh.position.addScaledVector(item.velocity,dt);
+  item.mesh.rotation.x+=item.spin.x*dt;item.mesh.rotation.y+=item.spin.y*dt;item.mesh.rotation.z+=item.spin.z*dt;
+  if(item.mesh.position.y<.08){item.mesh.position.y=.08;item.velocity.y*=-.24;item.velocity.x*=.68;item.velocity.z*=.68;item.spin.multiplyScalar(.75);}
+  if(item.life<=0){scene.remove(item.mesh);item.mesh.geometry.dispose();if(item.mesh.material.dispose)item.mesh.material.dispose();looseParts.splice(i,1);}
+ }
+}
+function updateVehicleSuspension(vehicle,dt,now){
+ const mesh=vehicle.mesh,rough=Math.sin((mesh.position.x+mesh.position.z)*.31+now*.004);let compression=0;
+ for(const wheel of mesh.userData.wheels||[]){const bump=Math.sin((mesh.position.x+mesh.position.z)*.23+wheel.userData.phase+now*.002)*.035+rough*.012;wheel.position.y=wheel.userData.baseY+bump;compression+=bump;}
+ const average=compression/Math.max(1,mesh.userData.wheels?.length||1);mesh.position.y=.05+average*.45+Math.abs(vehicle.speed||0)*.0005;
+ mesh.rotation.x=THREE.MathUtils.damp(mesh.rotation.x,Math.max(-.045,Math.min(.045,-(vehicle.speed||0)*.0008)),dt,5);
+ mesh.rotation.z=THREE.MathUtils.damp(mesh.rotation.z,Math.sin(now*.0018+(vehicle.heading||0))*.012,dt,4);
+}
+function knockDownPedestrian(ped,impactSpeed,heading){
+ if(ped.fallen||ped.hitCooldown>0)return;ped.fallen=true;ped.fallTimer=2.5;ped.hitCooldown=4;ped.pause=2.5;ped.speed=1.8;
+ const side=Math.random()<.5?-1:1;ped.mesh.rotation.z=side*(.95+Math.random()*.25);ped.mesh.rotation.x=.28;
+ ped.mesh.userData.legs[0].rotation.x=-1.15;ped.mesh.userData.legs[1].rotation.x=.85;ped.mesh.userData.arms[0].rotation.x=-1.4;ped.mesh.userData.arms[1].rotation.x=1.35;
+ const shove=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading)).multiplyScalar(Math.min(2.8,impactSpeed*.055));ped.mesh.position.add(shove);
+ emitImpact(ped.mesh.position,Math.min(2,impactSpeed*.06),0xd5dce2);notify('PEDESTRIAN DOWN · GIVE THEM SPACE');
+}
 const rainCount=720,rainPositions=new Float32Array(rainCount*3);
 for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*70;rainPositions[i*3+1]=Math.random()*45;rainPositions[i*3+2]=(Math.random()-.5)*70;}
 const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
@@ -376,14 +431,18 @@ function update(dt){
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(forward.z,0,-forward.x);
  if(activeCar){
   const c=activeCar;const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0);const steer=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  const accel=throttle*19;c.speed+=accel*dt;c.speed*=Math.pow(keys.Space?.88:throttle===0?.972:.991,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-15,42);c.mesh.position.y=.05+Math.sin(performance.now()*.012)*Math.min(Math.abs(c.speed)/400,.035);
+  c.damageCooldown=Math.max(0,(c.damageCooldown||0)-dt);
+  const accel=throttle*19;c.speed+=accel*dt;c.speed*=Math.pow(keys.Space?.88:throttle===0?.972:.991,dt*60);c.speed=THREE.MathUtils.clamp(c.speed,-15,42);
   c.heading-=steer*dt*1.55*(.25+Math.min(Math.abs(c.speed)/16,1))*Math.sign(c.speed||1);
   const oldX=c.mesh.position.x,oldZ=c.mesh.position.z;
   const nx=oldX+Math.sin(c.heading)*c.speed*dt,nz=oldZ+Math.cos(c.heading)*c.speed*dt;
-  let crash=blocked(nx,nz,1.65);
-  for(const other of [...cars,...traffic])if(other!==c&&Math.hypot(nx-other.mesh.position.x,nz-other.mesh.position.z)<3.1)crash=true;
-  if(crash){c.speed*=-.22;notify('COLLISION');}else{c.mesh.position.x=THREE.MathUtils.clamp(nx,-extent*spacing,extent*spacing);c.mesh.position.z=THREE.MathUtils.clamp(nz,-extent*spacing,extent*spacing);}
-  c.mesh.rotation.y=c.heading;c.mesh.userData.wheels.forEach(w=>{w.rotation.x-=c.speed*dt*1.8;});
+  let crash=blocked(nx,nz,1.65),struckVehicle=null;
+  for(const other of [...cars,...traffic])if(other!==c&&Math.hypot(nx-other.mesh.position.x,nz-other.mesh.position.z)<3.1){crash=true;struckVehicle=other;}
+  let struckPedestrian=null;for(const ped of pedestrians){if(!ped.fallen&&Math.hypot(nx-ped.mesh.position.x,nz-ped.mesh.position.z)<1.85){struckPedestrian=ped;break;}}
+  if(crash){const impact=Math.abs(c.speed);c.speed*=-.22;emitImpact(new THREE.Vector3(nx,.55,nz),Math.min(3,impact*.055));damageVehicle(c,impact);if(struckVehicle)damageVehicle(struckVehicle,impact);notify('COLLISION');}
+  else{c.mesh.position.x=THREE.MathUtils.clamp(nx,-extent*spacing,extent*spacing);c.mesh.position.z=THREE.MathUtils.clamp(nz,-extent*spacing,extent*spacing);}
+  if(struckPedestrian&&Math.abs(c.speed)>7)knockDownPedestrian(struckPedestrian,Math.abs(c.speed),c.heading);
+  c.mesh.rotation.y=c.heading;c.mesh.userData.wheels.forEach(w=>{w.rotation.x-=c.speed*dt*1.8;});updateVehicleSuspension(c,dt,performance.now());
   player.position.copy(c.mesh.position);
   cameraTarget.copy(c.mesh.position).add(new THREE.Vector3(0,2.2,0));
   desiredCam.copy(c.mesh.position).add(new THREE.Vector3(-Math.sin(c.heading)*10,5.3,-Math.cos(c.heading)*10));
@@ -402,7 +461,8 @@ function update(dt){
  // Pedestrians have different routines and react to the player and nearby cars.
  const focus=activeCar?activeCar.mesh.position:player.position;
  for(const ped of pedestrians){
-  const p=ped.mesh.position;ped.phase+=dt*(ped.speed*5);
+  const p=ped.mesh.position;ped.phase+=dt*(ped.speed*5);ped.hitCooldown=Math.max(0,(ped.hitCooldown||0)-dt);
+  if(ped.fallen){ped.fallTimer-=dt;if(ped.fallTimer<=0){ped.fallen=false;ped.mesh.rotation.set(0,0,0);ped.mesh.userData.legs.forEach(l=>l.rotation.set(0,0,0));ped.mesh.userData.arms.forEach(a=>a.rotation.set(0,0,0));const away=new THREE.Vector3(p.x-focus.x,0,p.z-focus.z);if(away.lengthSq()<.01)away.set(1,0,0);ped.dir.copy(away.normalize());ped.reaction=1;ped.pause=.2;notify('PEDESTRIAN RECOVERED');}continue;}
   const dx=focus.x-p.x,dz=focus.z-p.z,dist=Math.hypot(dx,dz);
   const vehicleNear=!!activeCar&&dist<10&&Math.abs(activeCar.speed)>2;
   if(dist<6.5&&!activeCar){ped.reaction=Math.min(1,ped.reaction+dt*2);ped.pause=Math.max(ped.pause,.18);ped.dir.set(-dx,0,-dz).normalize();}
@@ -426,7 +486,7 @@ function update(dt){
   ped.mesh.userData.torso.rotation.z=ped.personality==='daydreamer'?Math.sin(ped.phase*.3)*.055:ped.reaction*.08;
   if(ped.reaction>.15)ped.mesh.rotation.y=Math.atan2(-dx,-dz);
  }
- updateMission(dt);
+ updateMission(dt);updateImpactParticles(dt);updateLooseParts(dt);
  if(rain.visible){const a=rain.geometry.attributes.position;for(let i=0;i<rainCount;i++){a.array[i*3+1]-=dt*27;if(a.array[i*3+1]<0)a.array[i*3+1]=45;}a.needsUpdate=true;rain.position.x=focus.x;rain.position.z=focus.z;}
  const signalPhase=Math.floor(performance.now()/6500)%3;for(const group of signals)group.forEach((lamp,i)=>{lamp.material.opacity=i===signalPhase?1:.16;lamp.material.transparent=true;});
  // Update traffic and gently avoid collisions with other road users.
@@ -434,7 +494,7 @@ function update(dt){
   const p=t.mesh.position;
   if(t.axis==='x'){p.x+=t.dir*t.speed*dt;if(p.x>extent*spacing+10)p.x=-extent*spacing-10;if(p.x<-extent*spacing-10)p.x=extent*spacing+10;}
   else{p.z+=t.dir*t.speed*dt;if(p.z>extent*spacing+10)p.z=-extent*spacing-10;if(p.z<-extent*spacing-10)p.z=extent*spacing+10;}
-  t.mesh.rotation.y=t.heading;t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.speed*dt*1.8);
+  t.mesh.rotation.y=t.heading;t.mesh.userData.wheels.forEach(w=>w.rotation.x-=t.speed*dt*1.8);t.damageCooldown=Math.max(0,(t.damageCooldown||0)-dt);updateVehicleSuspension(t,dt,performance.now());
   const focus=activeCar?activeCar.mesh.position:player.position;
   if(Math.hypot(p.x-focus.x,p.z-focus.z)<3.2){if(activeCar){activeCar.speed*=.985;}else{const away=new THREE.Vector3(focus.x-p.x,0,focus.z-p.z).normalize();player.position.addScaledVector(away,dt*1.8);}}
  }
