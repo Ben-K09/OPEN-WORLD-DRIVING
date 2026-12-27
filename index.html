@@ -276,7 +276,7 @@ function spawnPedestrians(){
  }
 }
 spawnPedestrians();
-let activeCar=null, yaw=0,pitch=.16,mouseDown=false,keys={},last=performance.now(),walkTime=0;
+let activeCar=null, yaw=0,pitch=.16,mouseDown=false,keys={},last=performance.now(),walkTime=0,jumpVelocity=0;
 let cash=0,mission=null,missionIndex=0,worldMode=0;
 const objectiveEl=document.getElementById('objective'),cashEl=document.getElementById('cash'),worldStateEl=document.getElementById('worldState');
 const missionTypes=[
@@ -306,7 +306,7 @@ function nearestCar(){let best=null,dist=6;for(const c of cars){const d=c.mesh.p
 function enterExit(){if(activeCar){const leaving=activeCar;player.visible=true;player.position.copy(leaving.mesh.position).add(new THREE.Vector3(2.8,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),leaving.heading));activeCar=null;notify('ON FOOT');}else{const c=nearestCar();if(c){activeCar=c;player.visible=false;notify('VEHICLE ENTERED');}else notify('NO VEHICLE NEARBY');}}
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)enterExit();});
 addEventListener('keyup',e=>keys[e.code]=false);
-addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat)startMission();if(e.code==='KeyT'&&!e.repeat)setWorldMode();});
+addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat)startMission();if(e.code==='KeyT'&&!e.repeat)setWorldMode();if(e.code==='Space'&&!e.repeat&&!activeCar&&player.position.y<=.01)jumpVelocity=7.2;});
 renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock?.());
 addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.0015,-.25,.72);}});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
@@ -329,9 +329,10 @@ function update(dt){
   modeEl.textContent='IN VEHICLE';
  }else{
   let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
-  if(move.lengthSq()>0){move.normalize();const v=(keys.ShiftLeft?10:6)*dt;const nx=player.position.x+move.x*v,nz=player.position.z+move.z*v;if(!blocked(nx,nz,.65)){player.position.set(nx,0,nz);}player.rotation.y=Math.atan2(move.x,move.z);walkTime+=dt*(keys.ShiftLeft?15:10);}
+  if(move.lengthSq()>0){move.normalize();const v=(keys.ShiftLeft?10:6)*dt;const nx=player.position.x+move.x*v,nz=player.position.z+move.z*v;if(!blocked(nx,nz,.65)){player.position.set(nx,player.position.y,nz);}player.rotation.y=Math.atan2(move.x,move.z);walkTime+=dt*(keys.ShiftLeft?15:10);}
   player.position.x=THREE.MathUtils.clamp(player.position.x,-extent*spacing,extent*spacing);player.position.z=THREE.MathUtils.clamp(player.position.z,-extent*spacing,extent*spacing);
-  const moving=move.lengthSq()>0;legs[0].rotation.x=moving?Math.sin(walkTime)*.72:0;legs[1].rotation.x=moving?Math.sin(walkTime+Math.PI)*.72:0;arms[0].rotation.x=moving?Math.sin(walkTime+Math.PI)*.55:0;arms[1].rotation.x=moving?Math.sin(walkTime)*.55:0;torso.position.y=1.35+(moving?Math.abs(Math.sin(walkTime*2))*.035:0);
+  jumpVelocity-=18*dt;player.position.y=Math.max(0,player.position.y+jumpVelocity*dt);if(player.position.y===0)jumpVelocity=0;
+  const moving=move.lengthSq()>0;legs[0].rotation.x=player.position.y>.02?-.55:moving?Math.sin(walkTime)*.72:0;legs[1].rotation.x=player.position.y>.02?-.55:moving?Math.sin(walkTime+Math.PI)*.72:0;arms[0].rotation.x=player.position.y>.02?-.7:moving?Math.sin(walkTime+Math.PI)*.55:0;arms[1].rotation.x=player.position.y>.02?-.7:moving?Math.sin(walkTime)*.55:0;torso.position.y=1.35+(moving?Math.abs(Math.sin(walkTime*2))*.035:0);
   cameraTarget.copy(player.position).add(new THREE.Vector3(0,1.5,0));
   desiredCam.copy(player.position).add(new THREE.Vector3(-Math.sin(yaw)*7,3.3,-Math.cos(yaw)*7));
   speedEl.innerHTML='000 <small style="font-size:10px">KM/H</small>';modeEl.textContent='ON FOOT';
