@@ -2,14 +2,25 @@
 
 A browser-based 3D open-world driving prototype built with Three.js.
 
-## Play locally
-Run the project through a local web server (for example, VS Code Live Server). The page imports Three.js modules from jsDelivr, so an internet connection is required.
+## Technology
+- **TypeScript** for the game runtime
+- **Three.js** for 3D rendering
+- **Vite** for development and production builds
+- CSS for the HUD and interface
+
+## Run locally
+1. Install Node.js 20 or newer.
+2. Run `npm install`.
+3. Run `npm run dev`.
+4. Open the local URL printed by Vite.
+
+To create a production build, run `npm run build`. The output is written to `dist/`.
 
 ## Publish with GitHub Pages
+The repository now includes a GitHub Actions workflow at `.github/workflows/deploy.yml` that builds the TypeScript project and deploys the `dist/` folder.
 1. Open **Settings → Pages** in this repository.
-2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select **main** and **/(root)**, then Save.
-4. Wait for GitHub Pages to publish the site.
+2. Under **Build and deployment → Source**, select **GitHub Actions**.
+3. Open the **Actions** tab and check the **Build and deploy game** workflow.
 
 ## Controls
 - **WASD** — walk / drive
