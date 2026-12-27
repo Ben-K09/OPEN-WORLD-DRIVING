@@ -35,6 +35,9 @@ Run the project through a local web server (for example, VS Code Live Server). T
 - Lightweight suspension movement and vehicle collision response
 - Ambient AI traffic moving along the road grid
 - Basic collision checks against buildings and other vehicles
+- Redesigned third-person player with more natural torso, shoulders, pelvis, neck, head, upper/lower limbs, hands and shoes
+- Procedural asphalt texture with grain, branching cracks and weathered surface detail
+- Textured concrete pavement slabs with visible seams around city blocks
 - Third-person character with a visible face, hair and animated arms and legs
 - 42 pedestrians with varied skin tones, hairstyles, faces, clothing and accessories
 - Distinct pedestrian routines: commuters, strollers, curious walkers, joggers, daydreamers, social walkers and workers
