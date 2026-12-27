@@ -21,16 +21,19 @@ Run the project through a local web server (for example, VS Code Live Server). T
 ## Current features
 - Procedurally generated city blocks, roads, trees, streetlights and window details
 - Instanced city geometry to reduce draw calls
-- Five fictional vehicle silhouettes: sport coupe, sedan, SUV, compact hatchback and grand tourer
-- Glossy metallic paint with clear-coat highlights, glass, lighting, spoilers and model-specific proportions
+- Five original fictional vehicle designs: Raven R coupe, Metro S sedan, Atlas X SUV, Zip compact and Veloce GT
+- Metallic clear-coat paint with a generated studio environment map for stronger reflections
+- More vehicle details: sloped glass, side windows, doors, mirrors, grille, bumpers, alloy wheels, cabin seats, spoilers and roof rails
 - Drivable player vehicles with acceleration, steering, braking and wheel rotation
 - Ambient AI traffic moving along the road grid
 - Basic collision checks against buildings and other vehicles
 - Third-person character with a visible face, hair and animated arms and legs
-- 28 pedestrians with varied appearances, outfits, walking speeds and simple behaviour profiles (commuters, strollers, curious walkers, joggers and daydreamers)
+- 42 pedestrians with varied skin tones, hairstyles, faces, clothing and accessories
+- Distinct pedestrian routines: commuters, strollers, curious walkers, joggers, daydreamers, social walkers and workers
+- Pedestrians pause, change direction, avoid traffic and other pedestrians, and react when the player or a moving car approaches
 - Enter/exit vehicle interaction
 - HUD speedometer, district label, interaction prompts and minimap
 - PBR-style materials, planar plaza reflection, bloom, atmospheric fog, light shafts and colour grading
 
 ## Notes
-This is an evolving prototype. Vehicle physics and collision are intentionally lightweight. Pedestrian personalities are simple ambient behaviours, not full conversational AI, and character animation is procedural rather than motion-captured. More systems can be layered in without changing the GitHub Pages deployment.
+This is an evolving prototype. Vehicle physics and collision are intentionally lightweight. Vehicle designs are original fictional shapes rather than exact copies of real manufacturers. Pedestrian personalities are ambient behaviours, not conversational AI. Character animation is procedural rather than motion-captured. More systems can be layered in without changing the GitHub Pages deployment.
