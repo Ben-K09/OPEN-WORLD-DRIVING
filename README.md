@@ -15,7 +15,7 @@ Run the project through a local web server (for example, VS Code Live Server). T
 - **WASD** — walk / drive
 - **Shift** — sprint on foot
 - **E** — enter or exit a nearby car
-- **Space** — handbrake while driving
+- **Space** — jump on foot / handbrake while driving
 - **N** — start the next city activity
 - **T** — cycle day / night / rain
 - **Mouse** — look around (click the game to capture the mouse)
