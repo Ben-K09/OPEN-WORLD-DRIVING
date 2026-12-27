@@ -141,7 +141,7 @@ function makeCar(color=0x1f91b9){
  g.userData.wheels=wheels;return g;
 }
 const cars=[];
-for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50][i%5]);car.position.set((i%3-1)*spacing+spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true});}
+for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50][i%5]);car.position.set(spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true});}
 // Ambient traffic follows the city grid. These vehicles are autonomous and collide with the player.
 const traffic=[];
 for(let i=0;i<12;i++){
