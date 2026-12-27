@@ -27,13 +27,13 @@ body{margin:0;overflow:hidden;background:#080d13;color:#eef5ff}
 </head>
 <body>
 <div id="game"></div>
-<div id="loading">BUILDING YOUR WORLD<small>Generating roads, buildings and vehicles…</small></div>
+<div id="loading">BUILDING YOUR WORLD<small>Generating roads, glossy cars and city pedestrians…</small></div>
 <div id="hud">
  <div class="brand">OPEN WORLD<span>DRIVE • EXPLORE • REPEAT</span></div>
  <div id="stats"><div id="mode">ON FOOT</div><div id="speed">000 <small style="font-size:10px">KM/H</small></div><div id="location">NORTH DISTRICT</div></div>
  <div id="crosshair"></div><div id="map"><canvas id="mapCanvas" width="300" height="300"></canvas></div><div id="toast"></div>
  <div id="prompt">WASD MOVE · E ENTER / EXIT CAR · MOUSE LOOK</div>
- <div id="help"><b>ON FOOT</b> — WASD move · Shift sprint · E enter car<br><b>DRIVING</b> — W accelerate · S brake/reverse · A/D steer · Space handbrake · E exit<br>Move your mouse to look around. Click the game to capture the mouse.</div>
+ <div id="help"><b>ON FOOT</b> — WASD move · Shift sprint · E enter car<br><b>DRIVING</b> — W accelerate · S brake/reverse · A/D steer · Space handbrake · E exit<br>Move your mouse to look around. Click the game to capture the mouse. Meet the city pedestrians.</div>
 </div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -127,26 +127,44 @@ const plazaRing=new THREE.Mesh(new THREE.RingGeometry(9.2,9.5,64),new THREE.Mesh
 const shafts=new THREE.Group();scene.add(shafts);
 for(let i=0;i<5;i++){const beam=new THREE.Mesh(new THREE.ConeGeometry(7+i*1.4,48,24,1,true),new THREE.MeshBasicMaterial({color:0x9ccfff,transparent:true,opacity:.035,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));beam.position.set(-55+i*28,30,-35-i*13);beam.rotation.z=.18;shafts.add(beam);}
 
-// Car builder: a glossy PBR body, glass, lights and four wheels.
-function makeCar(color=0x1f91b9){
- const g=new THREE.Group();const bodyMat=mat(color,.24,.72),glassMat=new THREE.MeshPhysicalMaterial({color:0x142b3a,roughness:.12,metalness:.35,transparent:true,opacity:.9,clearcoat:1});
- const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.62,4.35),bodyMat);body.position.y=.72;body.castShadow=true;g.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.72,2.15),glassMat);cabin.position.set(0,1.32,-.22);cabin.castShadow=true;g.add(cabin);
- const hood=new THREE.Mesh(new THREE.BoxGeometry(2.12,.16,1.2),bodyMat);hood.position.set(0,1.02,1.45);g.add(hood);
- const wheelGeo=new THREE.CylinderGeometry(.43,.43,.28,18),wheelMat=mat(0x11151a,.88,.1),rimMat=mat(0xaab7c1,.25,.85);
+// Vehicle catalogue: fictional models with distinct silhouettes and glossy clear-coated paint.
+const carStyles=[
+ {name:'sport coupe',body:[2.25,.48,4.55],cabin:[1.72,.62,1.95],cabinY:1.24,cabinZ:-.32,wheelX:1.14,wheelZ:1.48,wheelR:.42,hoodZ:1.58,hoodL:1.12,spoiler:true},
+ {name:'city sedan',body:[2.12,.62,4.35],cabin:[1.72,.72,2.12],cabinY:1.32,cabinZ:-.2,wheelX:1.08,wheelZ:1.38,wheelR:.42,hoodZ:1.48,hoodL:1.1},
+ {name:'urban SUV',body:[2.35,.82,4.55],cabin:[1.92,1.02,2.35],cabinY:1.62,cabinZ:-.18,wheelX:1.2,wheelZ:1.48,wheelR:.49,hoodZ:1.62,hoodL:1.05,roofRack:true},
+ {name:'compact hatch',body:[2.08,.58,3.65],cabin:[1.78,.82,1.95],cabinY:1.42,cabinZ:-.18,wheelX:1.05,wheelZ:1.16,wheelR:.39,hoodZ:1.22,hoodL:.86},
+ {name:'grand tourer',body:[2.3,.56,4.9],cabin:[1.78,.66,2.15],cabinY:1.3,cabinZ:-.38,wheelX:1.16,wheelZ:1.62,wheelR:.44,hoodZ:1.72,hoodL:1.25,spoiler:true}
+];
+function makeCar(color=0x1f91b9,styleIndex=1){
+ const st=carStyles[styleIndex%carStyles.length],g=new THREE.Group();
+ const bodyMat=new THREE.MeshPhysicalMaterial({color,roughness:.19,metalness:.78,clearcoat:1,clearcoatRoughness:.08,envMapIntensity:1.25});
+ const glassMat=new THREE.MeshPhysicalMaterial({color:0x142b3a,roughness:.1,metalness:.35,transparent:true,opacity:.92,clearcoat:1});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(...st.body),bodyMat);body.position.y=st.body[1]/2+.42;body.castShadow=true;g.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(...st.cabin),glassMat);cabin.position.set(0,st.cabinY,st.cabinZ);cabin.castShadow=true;g.add(cabin);
+ const hood=new THREE.Mesh(new THREE.BoxGeometry(st.body[0]*.96,.14,st.hoodL),bodyMat);hood.position.set(0,st.body[1]+.5,st.hoodZ);g.add(hood);
+ const bumperMat=mat(0x202a32,.42,.55),grilleMat=mat(0x101820,.35,.5);
+ const bumper=new THREE.Mesh(new THREE.BoxGeometry(st.body[0]*.96,.18,.16),bumperMat);bumper.position.set(0,.48,st.body[2]/2+.04);g.add(bumper);
+ const grille=new THREE.Mesh(new THREE.BoxGeometry(.78,.2,.035),grilleMat);grille.position.set(0,.72,st.body[2]/2+.13);g.add(grille);
+ const wheelGeo=new THREE.CylinderGeometry(st.wheelR,st.wheelR,.3,20),wheelMat=mat(0x101419,.88,.12),rimMat=mat(0xb9c7d0,.2,.9);
  const wheels=[];
- for(const x of [-1.12,1.12])for(const z of [-1.38,1.42]){const w=new THREE.Group();w.position.set(x,.48,z);const tire=new THREE.Mesh(wheelGeo,wheelMat);tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.295,12),rimMat);rim.rotation.z=Math.PI/2;w.add(rim);g.add(w);wheels.push(w);}
- const headMat=new THREE.MeshBasicMaterial({color:0xdff6ff}),tailMat=new THREE.MeshBasicMaterial({color:0xff3045});
- for(const x of [-.72,.72]){const h=new THREE.Mesh(new THREE.BoxGeometry(.42,.17,.08),headMat);h.position.set(x,.82,2.18);g.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.42,.17,.08),tailMat);t.position.set(x,.82,-2.18);g.add(t);}
- g.userData.wheels=wheels;return g;
+ for(const x of [-st.wheelX,st.wheelX])for(const z of [-st.wheelZ,st.wheelZ]){
+  const w=new THREE.Group();w.position.set(x,st.wheelR,z);
+  const tire=new THREE.Mesh(wheelGeo,wheelMat);tire.rotation.z=Math.PI/2;tire.castShadow=true;w.add(tire);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(st.wheelR*.54,st.wheelR*.54,.315,16),rimMat);rim.rotation.z=Math.PI/2;w.add(rim);g.add(w);wheels.push(w);
+ }
+ const headMat=new THREE.MeshBasicMaterial({color:0xe8f8ff}),tailMat=new THREE.MeshBasicMaterial({color:0xff3045});
+ for(const x of [-.76,.76]){const h=new THREE.Mesh(new THREE.BoxGeometry(.44,.16,.07),headMat);h.position.set(x,.82,st.body[2]/2+.09);g.add(h);const t=new THREE.Mesh(new THREE.BoxGeometry(.44,.18,.07),tailMat);t.position.set(x,.82,-st.body[2]/2-.08);g.add(t);}
+ if(st.spoiler){const wing=new THREE.Mesh(new THREE.BoxGeometry(st.body[0]*.88,.09,.32),bodyMat);wing.position.set(0,st.body[1]+.86,-st.body[2]*.43);g.add(wing);for(const x of [-.62,.62]){const post=new THREE.Mesh(new THREE.BoxGeometry(.07,.34,.08),bumperMat);post.position.set(x,st.body[1]+.66,-st.body[2]*.43);g.add(post);}}
+ if(st.roofRack){for(const x of [-.7,.7]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.07,.08,1.8),bumperMat);rail.position.set(x,2.2,-.2);g.add(rail);}}
+ g.userData.wheels=wheels;g.userData.modelName=st.name;return g;
 }
 const cars=[];
-for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50][i%5]);car.position.set(spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true});}
+for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50,0x20242b,0x3c9b72,0xe4a3a9,0x805a42][i%9],i%5);car.position.set(spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true});}
 // Ambient traffic follows the city grid. These vehicles are autonomous and collide with the player.
 const traffic=[];
 for(let i=0;i<12;i++){
  const axis=i%2===0?'x':'z', lane=(Math.floor(i/2)%5-2)*spacing+spacing/2, dir=i%4<2?1:-1;
- const mesh=makeCar([0x36a7bd,0xd5dce2,0xc85c52,0x5b8d63,0xc19b55][i%5]);
+ const mesh=makeCar([0x36a7bd,0xd5dce2,0xc85c52,0x5b8d63,0xc19b55,0x805ac4,0x20242b][i%7],(i+1)%5);
  const pos=-extent*spacing+((i*37)% (extent*spacing*2));
  mesh.position.set(axis==='x'?pos:lane,.05,axis==='z'?pos:lane);
  mesh.rotation.y=axis==='x'?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI);
@@ -159,7 +177,40 @@ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),skin);head.positio
 const legGeo=new THREE.CapsuleGeometry(.13,.58,3,6),legs=[],arms=[];
 for(const x of [-.17,.17]){const pivot=new THREE.Group();pivot.position.set(x,.86,0);const leg=new THREE.Mesh(legGeo,pants);leg.position.y=-.28;pivot.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.4),shoe);foot.position.set(0,-.62,.08);pivot.add(foot);player.add(pivot);legs.push(pivot);}
 for(const x of [-.43,.43]){const pivot=new THREE.Group();pivot.position.set(x,1.65,0);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),shirt);arm.position.y=-.27;pivot.add(arm);const hand=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),skin);hand.position.y=-.55;pivot.add(hand);player.add(pivot);arms.push(pivot);}
+// Simple expressive face: eyes, brows, nose, mouth and hair on the player.
+const hairMat=mat(0x29201c,.92),eyeWhite=new THREE.MeshBasicMaterial({color:0xf4f1e9}),eyeDark=new THREE.MeshBasicMaterial({color:0x17212a}),mouthMat=mat(0x6b3430,.8);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.255,12,8,0,Math.PI*2,0,Math.PI*.48),hairMat);hair.position.set(0,2.17,-.015);player.add(hair);
+for(const x of [-.095,.095]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.043,8,8),eyeWhite);eye.position.set(x,2.07,.218);player.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.021,8,8),eyeDark);pupil.position.set(x,2.07,.253);player.add(pupil);const brow=new THREE.Mesh(new THREE.BoxGeometry(.09,.025,.025),hairMat);brow.position.set(x,2.135,.218);player.add(brow);}
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),skin);nose.scale.set(.75,.8,.7);nose.position.set(0,2.015,.245);player.add(nose);
+const mouth=new THREE.Mesh(new THREE.BoxGeometry(.09,.018,.018),mouthMat);mouth.position.set(0,1.965,.237);player.add(mouth);
 player.position.set(29.5,0,-44.5);
+// Pedestrians: varied outfits, faces, movement speeds and simple behavioural profiles.
+const pedestrians=[],pedNames=['commuter','stroller','curious','jogger','daydreamer'];
+const pedShirts=[0x477eaa,0xb36a52,0x628a69,0x8067a8,0xc18a43,0x4f6578,0xa75d75];
+function makePedestrian(index){
+ const g=new THREE.Group(),skinTone=[0xd5a17d,0x9c684b,0xe0b48f,0x704a38][index%4],shirtColor=pedShirts[index%pedShirts.length];
+ const sk=mat(skinTone,.85),top=mat(shirtColor,.82),bottom=mat(index%2?0x343a4b:0x252d35,.9),shoeMat=mat(0x171b20,.9),hairColor=mat([0x211b19,0x483126,0x17191d,0x6a4a32][index%4],.95);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.58,4,7),top);torso.position.y=1.15;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.205,12,10),sk);head.position.y=1.86;g.add(head);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.21,12,8,0,Math.PI*2,0,Math.PI*.55),hairColor);cap.position.set(0,1.98,-.015);g.add(cap);
+ for(const x of [-.075,.075]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.025,6,6),eyeWhite);eye.position.set(x,1.88,.19);g.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.012,6,6),eyeDark);pupil.position.set(x,1.88,.211);g.add(pupil);}
+ const legs=[],arms=[];
+ for(const x of [-.13,.13]){const p=new THREE.Group();p.position.set(x,.78,0);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.48,3,6),bottom);leg.position.y=-.25;p.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.19,.11,.3),shoeMat);foot.position.set(0,-.52,.05);p.add(foot);g.add(p);legs.push(p);}
+ for(const x of [-.34,.34]){const p=new THREE.Group();p.position.set(x,1.4,0);const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.4,3,6),top);arm.position.y=-.23;p.add(arm);g.add(p);arms.push(p);}
+ g.userData={legs,arms,phase:Math.random()*6,torso,personality:pedNames[index%5]};return g;
+}
+function spawnPedestrians(){
+ for(let i=0;i<28;i++){
+  const g=makePedestrian(i),gx=Math.floor(rand()*9)-4,gz=Math.floor(rand()*9)-4;
+  const side=i%4,offset=24+(side%2?3:-3);
+  const x=gx*spacing+(side<2?offset:(rand()-.5)*24),z=gz*spacing+(side>=2?offset:(rand()-.5)*24);
+  g.position.set(x,0,z);g.rotation.y=rand()*Math.PI*2;scene.add(g);
+  const personalities=[{speed:1.1,pause:.015},{speed:.72,pause:.05},{speed:.9,pause:.09},{speed:1.9,pause:0},{speed:.55,pause:.13}];
+  const profile=personalities[i%5];
+  pedestrians.push({mesh:g,dir:new THREE.Vector3(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),speed:profile.speed,phase:rand()*6,pause:0,pauseChance:profile.pause,personality:pedNames[i%5]});
+ }
+}
+spawnPedestrians();
 let activeCar=null, yaw=0,pitch=.16,mouseDown=false,keys={},last=performance.now(),walkTime=0;
 const mapCanvas=document.getElementById('mapCanvas'),mapCtx=mapCanvas.getContext('2d'),toast=document.getElementById('toast');let toastTimer=0;
 function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),1700);}
@@ -208,6 +259,22 @@ function update(dt){
   cameraTarget.copy(player.position).add(new THREE.Vector3(0,1.5,0));
   desiredCam.copy(player.position).add(new THREE.Vector3(-Math.sin(yaw)*7,3.3,-Math.cos(yaw)*7));
   speedEl.innerHTML='000 <small style="font-size:10px">KM/H</small>';modeEl.textContent='ON FOOT';
+ }
+ // Pedestrian behaviour: commuters keep moving, strollers wander, curious people pause, joggers hurry.
+ for(const ped of pedestrians){
+  const p=ped.mesh.position;ped.phase+=dt*(ped.speed*5);
+  if(ped.pause>0){ped.pause-=dt;}else{
+   if(Math.random()<ped.pauseChance*dt){ped.pause=1.2+Math.random()*2.4;ped.dir.applyAxisAngle(new THREE.Vector3(0,1,0),(Math.random()-.5)*1.4);}
+   const nx=p.x+ped.dir.x*ped.speed*dt,nz=p.z+ped.dir.z*ped.speed*dt;
+   if(Math.abs(nx)>extent*spacing-4||Math.abs(nz)>extent*spacing-4||blocked(nx,nz,.8)){
+    ped.dir.applyAxisAngle(new THREE.Vector3(0,1,0),Math.PI*(.65+Math.random()*.7));
+   }else{p.x=nx;p.z=nz;}
+  }
+  ped.mesh.rotation.y=Math.atan2(ped.dir.x,ped.dir.z);
+  const walking=ped.pause<=0,legs=ped.mesh.userData.legs,arms=ped.mesh.userData.arms;
+  legs[0].rotation.x=walking?Math.sin(ped.phase)*.58:0;legs[1].rotation.x=walking?Math.sin(ped.phase+Math.PI)*.58:0;
+  arms[0].rotation.x=walking?Math.sin(ped.phase+Math.PI)*.38:0;arms[1].rotation.x=walking?Math.sin(ped.phase)*.38:0;
+  ped.mesh.userData.torso.rotation.z=ped.personality==='daydreamer'?Math.sin(ped.phase*.3)*.035:0;
  }
  // Update traffic and gently avoid collisions with other road users.
  for(const t of traffic){
