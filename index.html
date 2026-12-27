@@ -248,7 +248,7 @@ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.18,12),skin);neck
 const head=new THREE.Mesh(new THREE.SphereGeometry(.235,18,16),skin);head.scale.set(.9,1.08,.92);head.position.y=2.13;head.castShadow=true;player.add(head);
 const legGeo=new THREE.CapsuleGeometry(.115,.48,5,10),calfGeo=new THREE.CapsuleGeometry(.095,.42,5,10),legs=[],arms=[];
 for(const x of [-.155,.155]){
- const pivot=new THREE.Group();pivot.position.set(x,.84,0);
+ const pivot=new THREE.Group();pivot.position.set(x,1.08,0);
  const thigh=new THREE.Mesh(legGeo,pants);thigh.position.y=-.24;thigh.castShadow=true;pivot.add(thigh);
  const knee=new THREE.Mesh(new THREE.SphereGeometry(.105,10,8),pants);knee.position.y=-.49;pivot.add(knee);
  const calf=new THREE.Mesh(calfGeo,pants);calf.position.y=-.69;calf.castShadow=true;pivot.add(calf);
@@ -376,7 +376,7 @@ function update(dt){
   if(move.lengthSq()>0){move.normalize();const v=(keys.ShiftLeft?10:6)*dt;const nx=player.position.x+move.x*v,nz=player.position.z+move.z*v;if(!blocked(nx,nz,.65)){player.position.set(nx,player.position.y,nz);}player.rotation.y=Math.atan2(move.x,move.z);walkTime+=dt*(keys.ShiftLeft?15:10);}
   player.position.x=THREE.MathUtils.clamp(player.position.x,-extent*spacing,extent*spacing);player.position.z=THREE.MathUtils.clamp(player.position.z,-extent*spacing,extent*spacing);
   jumpVelocity-=18*dt;player.position.y=Math.max(0,player.position.y+jumpVelocity*dt);if(player.position.y===0)jumpVelocity=0;
-  const moving=move.lengthSq()>0;legs[0].rotation.x=player.position.y>.02?-.55:moving?Math.sin(walkTime)*.72:0;legs[1].rotation.x=player.position.y>.02?-.55:moving?Math.sin(walkTime+Math.PI)*.72:0;arms[0].rotation.x=player.position.y>.02?-.7:moving?Math.sin(walkTime+Math.PI)*.55:0;arms[1].rotation.x=player.position.y>.02?-.7:moving?Math.sin(walkTime)*.55:0;torso.position.y=1.35+(moving?Math.abs(Math.sin(walkTime*2))*.035:0);
+  const moving=move.lengthSq()>0;legs[0].rotation.x=player.position.y>.02?-.55:moving?Math.sin(walkTime)*.72:0;legs[1].rotation.x=player.position.y>.02?-.55:moving?Math.sin(walkTime+Math.PI)*.72:0;arms[0].rotation.x=player.position.y>.02?-.7:moving?Math.sin(walkTime+Math.PI)*.55:0;arms[1].rotation.x=player.position.y>.02?-.7:moving?Math.sin(walkTime)*.55:0;torso.position.y=1.38+(moving?Math.abs(Math.sin(walkTime*2))*.035:0);
   cameraTarget.copy(player.position).add(new THREE.Vector3(0,1.55,0));
   desiredCam.copy(player.position).add(new THREE.Vector3(-Math.sin(yaw)*7,3.3,-Math.cos(yaw)*7));
   speedEl.innerHTML='000 <small style="font-size:10px">KM/H</small>';modeEl.textContent='ON FOOT';
