@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -194,45 +195,29 @@ makeLandmarks();
 const cars=[];
 for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50,0x20242b,0x3c9b72,0xe4a3a9,0x805a42][i%9],i%5);car.position.set(spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true,damageCooldown:0});}
 
-function makeReferenceSupercar(){
- const g=new THREE.Group(),orange=new THREE.MeshPhysicalMaterial({color:0xf07818,metalness:.48,roughness:.22,clearcoat:1}),carbon=mat(0x111820,.32,.72),rubber=mat(0x090d12,.92,.04),alloy=mat(0xcbd3d8,.2,.88),glass=new THREE.MeshPhysicalMaterial({color:0x182b35,roughness:.12,metalness:.18,transparent:true,opacity:.78,clearcoat:1,side:THREE.DoubleSide}),lamp=new THREE.MeshStandardMaterial({color:0xdff7ff,emissive:0x8bcfff,emissiveIntensity:1.3}),tail=new THREE.MeshStandardMaterial({color:0xff2438,emissive:0xa00018,emissiveIntensity:1.2});
- const body=new THREE.Mesh(new THREE.BoxGeometry(2.18,.48,4.72,12,5,24),orange);body.position.y=.64;body.castShadow=true;g.add(body);g.userData.bodyMesh=body;g.userData.modelName='ONYX GT Spider';
- const add=(geo,material,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;g.add(m);return m;};
- add(new THREE.BoxGeometry(2.08,.16,1.65,8,2,8),orange,0,.91,1.25,-.045);
- add(new THREE.BoxGeometry(2.05,.2,1.05,8,2,6),orange,0,.94,-1.65);
- add(new THREE.BoxGeometry(1.82,.22,.72,6,2,5),orange,0,.68,2.27,.08);
- add(new THREE.BoxGeometry(2.35,.09,.62),carbon,0,.36,2.38);
- add(new THREE.BoxGeometry(1.95,.07,.22),orange,0,.43,2.52);
- add(new THREE.BoxGeometry(1.78,.055,.72,1,1,2),glass,0,1.18,.48,-.48);
- for(const side of [-1,1]){
-  add(new THREE.BoxGeometry(.075,.62,.09),carbon,side*.88,1.05,.35,-.35);
-  add(new THREE.BoxGeometry(.58,.62,.52),carbon,side*.42,1.03,-.48,-.08);
-  add(new THREE.BoxGeometry(.13,.34,1.02,2,2,6),carbon,side*1.06,.68,-.25,-.12);
-  add(new THREE.BoxGeometry(.045,.39,1.12),orange,side*1.13,.69,-.25);
-  add(new THREE.BoxGeometry(.12,.16,2.9),carbon,side*1.05,.38,-.05);
-  add(new THREE.BoxGeometry(.24,.12,.25),orange,side*1.13,1.13,.75);
-  add(new THREE.BoxGeometry(.34,.3,1.25,3,2,6),orange,side*.92,.72,-1.35);
-  add(new THREE.BoxGeometry(.48,.075,.22),lamp,side*.68,.82,2.18,-.12);
-  add(new THREE.BoxGeometry(.58,.09,.07),tail,side*.65,.82,-2.38);
-  add(new THREE.BoxGeometry(.16,.018,1.65),carbon,side*.2,1.002,1.25);
- }
- add(new THREE.BoxGeometry(1.95,.22,.55),carbon,0,.34,-2.38);
- add(new THREE.BoxGeometry(2.45,.12,.48),carbon,0,1.72,-2.18,-.04);
- for(const x of [-.78,.78])add(new THREE.BoxGeometry(.07,.64,.09),alloy,x,1.39,-2.12);
- const wheels=[];
- for(const x of [-1.12,1.12])for(const z of [-1.52,1.48]){
-  const w=new THREE.Group();w.position.set(x,.39,z);w.userData.baseY=.39;w.userData.phase=wheels.length*1.7;
-  const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,32),rubber);tire.rotation.z=Math.PI/2;w.add(tire);
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.3,24),alloy);rim.rotation.z=Math.PI/2;w.add(rim);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.32,16),carbon);hub.rotation.z=Math.PI/2;w.add(hub);
-  for(let k=0;k<10;k++){const spoke=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,.53),alloy);spoke.position.y=Math.cos(k*Math.PI/5)*.16;spoke.position.z=Math.sin(k*Math.PI/5)*.16;spoke.rotation.x=k*Math.PI/5;w.add(spoke);}
-  g.add(w);wheels.push(w);
- }
- const bumper=add(new THREE.BoxGeometry(2.05,.16,.18),carbon,0,.48,2.38),rearBumper=add(new THREE.BoxGeometry(2.05,.16,.18),carbon,0,.46,-2.4);
- g.userData.wheels=wheels;g.userData.damageParts=[bumper,rearBumper];return g;
-}
-const referenceCar=makeReferenceSupercar();referenceCar.position.set(24.8,.05,-44.5);scene.add(referenceCar);
-cars.push({mesh:referenceCar,speed:0,steer:0,heading:0,parked:true,damageCooldown:0,isSpecial:true});
+// Load the supplied gullwing-door supercar as a real GLB asset.
+const referenceCarLoader=new GLTFLoader();
+referenceCarLoader.load('./models/gullwing-door-supercar.glb',(gltf)=>{
+ const referenceCar=gltf.scene;
+ referenceCar.name='Gullwing Supercar';
+ referenceCar.scale.setScalar(2.35);
+ referenceCar.position.set(24.8,.05,-44.5);
+ referenceCar.traverse((obj)=>{
+  if(obj instanceof THREE.Mesh){
+   obj.castShadow=true;obj.receiveShadow=true;
+   obj.material=obj.material.clone();
+   if(obj.material) {obj.material.side=THREE.DoubleSide;obj.material.needsUpdate=true;}
+   if(!referenceCar.userData.bodyMesh)referenceCar.userData.bodyMesh=obj;
+  }
+ });
+ referenceCar.userData.modelName='Gullwing Supercar';
+ referenceCar.userData.wheels=[];
+ referenceCar.userData.damageParts=[];
+ scene.add(referenceCar);
+ cars.push({mesh:referenceCar,speed:0,steer:0,heading:0,parked:true,damageCooldown:0,isSpecial:true});
+ notify('GULLWING SUPERCAR READY · PRESS E');
+},undefined,(error)=>{console.error('Could not load gullwing-door-supercar.glb',error);notify('SUPERCAR MODEL MISSING · CHECK models FOLDER');});
+
 
 // Ambient traffic follows the city grid. These vehicles are autonomous and collide with the player.
 const traffic=[];
