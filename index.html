@@ -17,6 +17,12 @@
  <div id="prompt">WASD MOVE · E ENTER / EXIT CAR · MOUSE LOOK</div>
  <div id="help"><b>ON FOOT</b> — WASD move · Shift sprint · E enter car<br><b>DRIVING</b> — W accelerate · S brake/reverse · A/D steer · Space handbrake · E exit<br>N start activity · T cycle day/night/rain. Click the game to capture the mouse. Explore the fuel stop, park and industrial yard.</div>
 </div>
+<script>
+(()=>{function showError(message){const box=document.getElementById('loading');if(!box)return;box.style.display='grid';box.innerHTML='GAME FAILED TO START<small style="max-width: min(90vw,760px);line-height:1.6;letter-spacing:.03em;text-align:center;overflow-wrap:anywhere">'+String(message||'Unknown startup error')+'</small><small>Open the browser console (F12) for details.</small>';}
+window.addEventListener('error',event=>showError(event.message||'A script or module failed to load.'));
+window.addEventListener('unhandledrejection',event=>showError(event.reason?.stack||event.reason?.message||event.reason||'An asynchronous startup task failed.'));
+})();
+</script>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
