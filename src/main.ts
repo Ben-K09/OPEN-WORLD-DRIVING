@@ -9,7 +9,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const mount=document.getElementById('game'), loading=document.getElementById('loading');
 if(!mount||!loading)throw new Error('Game container or loading screen is missing.');
-loading.innerHTML='BUILDING YOUR WORLD<small>Starting graphics…</small>';\nasync function startupStage(label){loading.innerHTML='BUILDING YOUR WORLD<small>'+label+'</small>';await new Promise(resolve=>requestAnimationFrame(()=>resolve()));}
+loading.innerHTML='BUILDING YOUR WORLD<small>Starting graphics…</small>';
+async function startupStage(label){loading.innerHTML='BUILDING YOUR WORLD<small>'+label+'</small>';await new Promise(resolve=>requestAnimationFrame(()=>resolve()));}
 
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91b8d1); scene.fog=new THREE.FogExp2(0x91b8d1,.0026);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,900);
@@ -17,7 +18,8 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
-await startupStage('Preparing graphics…');\nconst pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;pmrem.dispose();
+await startupStage('Preparing graphics…');
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;pmrem.dispose();
 mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc9e5ff,0x293342,1.35));
 const sun=new THREE.DirectionalLight(0xffe1b3,2.55);sun.position.set(-90,130,65);sun.castShadow=true;
@@ -40,7 +42,8 @@ function makeSurfaceTexture(base,cracked=false){
 const asphaltTexture=makeSurfaceTexture('#30363a',true);asphaltTexture.repeat.set(1,18);
 const concreteTexture=makeSurfaceTexture('#686e69',true);concreteTexture.repeat.set(2,2);
 roadMat.map=asphaltTexture;roadMat.roughness=.98;sideMat.map=concreteTexture;sideMat.toneMapped=true;
-await startupStage('Building roads and pavements…');\nconst ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.14;ground.receiveShadow=true;scene.add(ground);
+await startupStage('Building roads and pavements…');
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.14;ground.receiveShadow=true;scene.add(ground);
 const city=new THREE.Group();scene.add(city);
 const roadWidth=13, block=38, spacing=block+roadWidth, extent=5;
 const roadGeo=new THREE.PlaneGeometry(roadWidth,extent*spacing*2+spacing);
@@ -82,7 +85,8 @@ for(let gx=-extent;gx<=extent;gx++)for(let gz=-extent;gz<=extent;gz++){
  for(let n=0;n<5;n++){treePositions.push([x+(rand()-.5)*30,z+(rand()-.5)*30]);}
  lampPositions.push([x+24,z+24],[x-24,z-24]);
 }
-await startupStage('Placing city blocks and buildings…');\nfunction instancedBoxes(items,geometry,material,cast=true){
+await startupStage('Placing city blocks and buildings…');
+function instancedBoxes(items,geometry,material,cast=true){
  const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();
  items.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.w,v.h,v.d);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);if(v.c)mesh.setColorAt(i,v.c);});
  mesh.castShadow=cast;mesh.receiveShadow=true;scene.add(mesh);return mesh;
@@ -102,7 +106,8 @@ for(const b of buildings){for(let y=3;y<b.h-2;y+=3.2)for(let side=0;side<4;side+
 const winGeo=new THREE.BoxGeometry(1,1,1);const winMesh=instancedBoxes(winItems,winGeo,windowsMat,false);
 const trunkMat=mat(0x5c4738),leafMat=mat(0x315e4c,.95);
 const trunkGeo=new THREE.CylinderGeometry(.22,.32,3.2,7),leafGeo=new THREE.IcosahedronGeometry(1.8,1);
-await startupStage('Adding windows, trees and street lights…');\nconst trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treePositions.length),leaves=new THREE.InstancedMesh(leafGeo,leafMat,treePositions.length);
+await startupStage('Adding windows, trees and street lights…');
+const trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,treePositions.length),leaves=new THREE.InstancedMesh(leafGeo,leafMat,treePositions.length);
 const dummy=new THREE.Object3D();treePositions.forEach(([x,z],i)=>{dummy.position.set(x,1.55,z);dummy.updateMatrix();trunks.setMatrixAt(i,dummy.matrix);dummy.position.set(x,4,z);dummy.scale.setScalar(.9+rand()*.4);dummy.updateMatrix();leaves.setMatrixAt(i,dummy.matrix);});
 trunks.castShadow=true;leaves.castShadow=true;scene.add(trunks,leaves);
 const poleMat=mat(0x35414b,.4,.7),lampGlow=new THREE.MeshBasicMaterial({color:0xffd69a});
@@ -277,7 +282,8 @@ function spawnPedestrians(){
   pedestrians.push({mesh:g,dir:new THREE.Vector3(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),speed:profile.speed,phase:rand()*6,pause:0,pauseChance:profile.pause,turn:profile.turn,personality:pedNames[i%pedNames.length],reaction:0});
  }
 }
-await startupStage('Spawning pedestrians and vehicles…');\nspawnPedestrians();
+await startupStage('Spawning pedestrians and vehicles…');
+spawnPedestrians();
 let activeCar=null, yaw=0,pitch=.16,mouseDown=false,keys={},last=performance.now(),walkTime=0,jumpVelocity=0;
 let cash=0,mission=null,missionIndex=0,worldMode=0;
 const objectiveEl=document.getElementById('objective'),cashEl=document.getElementById('cash'),worldStateEl=document.getElementById('worldState');
