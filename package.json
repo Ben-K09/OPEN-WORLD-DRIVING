@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node --input-type=module -e \"import{mkdir,copyFile}from'node:fs/promises';await mkdir('dist/models',{recursive:true});await copyFile('models/gullwing-door-supercar.glb','dist/models/gullwing-door-supercar.glb')\"",
     "preview": "vite preview"
   },
   "dependencies": {
