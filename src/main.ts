@@ -192,38 +192,45 @@ function makeLandmarks(){
  for(let i=-1;i<=1;i++){const tank=new THREE.Mesh(new THREE.CylinderGeometry(2,2,7,16),mat(0x9aa7ad,.48,.55));tank.position.set(ix+8,3.5,iz+i*6);tank.castShadow=true;city.add(tank);}
 }
 makeLandmarks();
-const cars=[];
-for(let i=0;i<9;i++){const car=makeCar([0x1d9ac0,0xd6a34d,0x9b5fbc,0xe7e9eb,0xc54b50,0x20242b,0x3c9b72,0xe4a3a9,0x805a42][i%9],i%5);car.position.set(spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);car.rotation.y=(i%2)*Math.PI;scene.add(car);cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true,damageCooldown:0});}
-
-// Load the supplied gullwing-door supercar as a real GLB asset.
-const referenceCarLoader=new GLTFLoader();
-referenceCarLoader.load('./models/gullwing-door-supercar.glb',(gltf)=>{
- const referenceCar=gltf.scene;
- referenceCar.name='Gullwing Supercar';
- referenceCar.scale.setScalar(2.35);
- referenceCar.position.set(170,.05,170);
- referenceCar.traverse((obj)=>{
+// Load one supplied GLB and use clean independent copies for every vehicle.
+await startupStage('Loading the Gullwing vehicle model…');
+const gullwingTemplate=await new Promise<THREE.Group>((resolve,reject)=>{
+ new GLTFLoader().load('./models/gullwing-door-supercar.glb',gltf=>resolve(gltf.scene),undefined,reject);
+});
+function makeGullwingCar(){
+ const car=gullwingTemplate.clone(true);
+ car.name='Gullwing Supercar';
+ car.scale.setScalar(2.35);
+ car.traverse(obj=>{
   if(obj instanceof THREE.Mesh){
+   obj.geometry=obj.geometry.clone();
+   if(Array.isArray(obj.material))obj.material=obj.material.map(m=>m.clone());
+   else obj.material=obj.material.clone();
+   const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+   for(const material of materials){material.side=THREE.DoubleSide;material.needsUpdate=true;}
    obj.castShadow=true;obj.receiveShadow=true;
-   obj.material=obj.material.clone();
-   if(obj.material) {obj.material.side=THREE.DoubleSide;obj.material.needsUpdate=true;}
-   if(!referenceCar.userData.bodyMesh)referenceCar.userData.bodyMesh=obj;
+   if(!car.userData.bodyMesh)car.userData.bodyMesh=obj;
   }
  });
- referenceCar.userData.modelName='Gullwing Supercar';
- referenceCar.userData.wheels=[];
- referenceCar.userData.damageParts=[];
- scene.add(referenceCar);
- cars.push({mesh:referenceCar,speed:0,steer:0,heading:0,parked:true,damageCooldown:0,isSpecial:true});
- notify('GULLWING SUPERCAR READY · PRESS E');
-},undefined,(error)=>{console.error('Could not load gullwing-door-supercar.glb',error);notify('SUPERCAR MODEL MISSING · CHECK models FOLDER');});
-
+ car.userData.modelName='Gullwing Supercar';
+ car.userData.wheels=[];
+ car.userData.damageParts=[];
+ return car;
+}
+const cars=[];
+for(let i=0;i<9;i++){
+ const car=makeGullwingCar();
+ car.position.set(spacing/2+(i%2?4:-4),.05,-100+Math.floor(i/3)*50);
+ car.rotation.y=(i%2)*Math.PI;
+ scene.add(car);
+ cars.push({mesh:car,speed:0,steer:0,heading:car.rotation.y,parked:true,damageCooldown:0});
+}
 
 // Ambient traffic follows the city grid. These vehicles are autonomous and collide with the player.
 const traffic=[];
 for(let i=0;i<12;i++){
  const axis=i%2===0?'x':'z', lane=(Math.floor(i/2)%5-2)*spacing+spacing/2, dir=i%4<2?1:-1;
- const mesh=makeCar([0x36a7bd,0xd5dce2,0xc85c52,0x5b8d63,0xc19b55,0x805ac4,0x20242b][i%7],(i+1)%5);
+ const mesh=makeGullwingCar();
  const pos=-extent*spacing+((i*37)% (extent*spacing*2));
  mesh.position.set(axis==='x'?pos:lane,.05,axis==='z'?pos:lane);
  mesh.rotation.y=axis==='x'?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI);
