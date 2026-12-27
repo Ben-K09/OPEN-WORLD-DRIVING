@@ -92,8 +92,9 @@ const buildings=[], treePositions=[], lampPositions=[];
 let seed=982451653;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
 for(let gx=-extent;gx<=extent;gx++)for(let gz=-extent;gz<=extent;gz++){
  const x=gx*spacing,z=gz*spacing;
- const curb=new THREE.Mesh(curbGeo,curbMat);curb.position.set(x,.05,z);curb.receiveShadow=true;city.add(curb);
- for(let n=0;n<5;n++){
+ const landmarkBlock=[[-2,2],[2,-2],[-3,-2]].some(([a,b])=>a===gx&&b===gz);
+ if(!landmarkBlock){const curb=new THREE.Mesh(curbGeo,curbMat);curb.position.set(x,.05,z);curb.receiveShadow=true;city.add(curb);}
+ if(!landmarkBlock)for(let n=0;n<5;n++){
   const bx=x+(rand()-.5)*23,bz=z+(rand()-.5)*23,w=7+rand()*7,d=7+rand()*7,h=9+rand()*38;
   buildings.push({x:bx,z:bz,w,d,h,c:new THREE.Color().setHSL(.54+rand()*.08,.12+rand()*.12,.24+rand()*.2)});
  }
