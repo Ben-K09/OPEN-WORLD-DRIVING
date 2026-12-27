@@ -66,13 +66,14 @@ const groundMat=mat(0x68747a,1),roadMat=mat(0x202a32,.94),sideMat=mat(0x9aa2a3,.
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.14;ground.receiveShadow=true;scene.add(ground);
 const city=new THREE.Group();scene.add(city);
 const roadWidth=13, block=38, spacing=block+roadWidth, extent=5;
-const roadGeo=new THREE.PlaneGeometry(roadWidth,extent*spacing*2+spacing);const road=new THREE.Mesh(roadGeo,roadMat);road.rotation.x=-Math.PI/2;road.position.y=-.105;road.receiveShadow=true;city.add(road);
-const road2=road.clone();road2.rotation.z=Math.PI/2;city.add(road2);
+const roadGeo=new THREE.PlaneGeometry(roadWidth,extent*spacing*2+spacing);
 const lineMat=new THREE.MeshBasicMaterial({color:0xe4c878});
 for(let i=-extent;i<=extent;i++){
  const p=i*spacing;
+ const vertical=new THREE.Mesh(roadGeo,roadMat);vertical.rotation.x=-Math.PI/2;vertical.position.set(p,-.105,0);vertical.receiveShadow=true;city.add(vertical);
+ const horizontal=new THREE.Mesh(roadGeo,roadMat);horizontal.rotation.x=-Math.PI/2;horizontal.rotation.z=Math.PI/2;horizontal.position.set(0,-.105,p);horizontal.receiveShadow=true;city.add(horizontal);
  const line=new THREE.Mesh(new THREE.PlaneGeometry(.16,extent*spacing*2+spacing),lineMat);line.rotation.x=-Math.PI/2;line.position.set(p,-.09,0);city.add(line);
- const line2=line.clone();line2.rotation.z=Math.PI/2;city.add(line2);
+ const line2=new THREE.Mesh(new THREE.PlaneGeometry(extent*spacing*2+spacing,.16),lineMat);line2.rotation.x=-Math.PI/2;line2.position.set(0,-.09,p);city.add(line2);
 }
 const curbGeo=new THREE.BoxGeometry(block+2,.45,block+2);
 const curbMat=mat(0xadb3b2,.9);
