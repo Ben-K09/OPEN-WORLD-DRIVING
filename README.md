@@ -3,7 +3,7 @@
 A browser-based 3D open-world driving prototype built with Three.js.
 
 ## Play locally
-Because this project uses JavaScript modules, run it through a local web server (not by opening the HTML file directly). For example, use VS Code Live Server.
+Run the project through a local web server (for example, VS Code Live Server). The page imports Three.js modules from jsDelivr, so an internet connection is required.
 
 ## Publish with GitHub Pages
 1. Open **Settings → Pages** in this repository.
@@ -18,12 +18,16 @@ Because this project uses JavaScript modules, run it through a local web server 
 - **Space** — handbrake
 - **Mouse** — look around (click the game to capture the mouse)
 
-## Graphics in this prototype
-- Procedurally generated city blocks and repeated objects rendered with instanced meshes
-- Standard/physical PBR materials for buildings, road, vehicle paint, glass and metal
-- A planar render-target reflection in the central plaza
-- Unreal Bloom for emissive lights
-- Atmospheric fog and soft volumetric-style light shafts
-- A custom colour-grading pass
+## Current features
+- Procedurally generated city blocks, roads, trees, streetlights and window details
+- Instanced city geometry to reduce draw calls
+- Drivable player vehicles with acceleration, steering, braking and wheel rotation
+- Ambient AI traffic moving along the road grid
+- Basic collision checks against buildings and other vehicles
+- Third-person character with animated arms and legs while walking
+- Enter/exit vehicle interaction
+- HUD speedometer, district label, interaction prompts and minimap
+- PBR-style materials, planar plaza reflection, bloom, atmospheric fog, light shafts and colour grading
 
-This is an initial playable foundation. More advanced character animation, vehicle collision/handling, traffic, missions, audio and expanded world streaming can be added in later versions.
+## Notes
+This is an evolving prototype. Vehicle physics and collision are intentionally lightweight, and the character uses procedural placeholder animation rather than a motion-captured animation rig. More systems can be layered in without changing the GitHub Pages deployment.
