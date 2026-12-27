@@ -134,7 +134,7 @@ function makeCar(color=0x1f91b9,styleIndex=1){
  const glass=new THREE.MeshPhysicalMaterial({color:0x142b3a,roughness:.09,metalness:.25,transparent:true,opacity:.88,clearcoat:1});
  const rubber=mat(0x101419,.92,.05),alloy=mat(0xc1ccd3,.18,.92),dark=mat(0x151d25,.38,.55),trim=mat(0x303b45,.32,.7);
  const bodyY=.72;
- const body=new THREE.Mesh(new THREE.BoxGeometry(...st.body),paint);body.position.y=bodyY;body.castShadow=true;g.add(body);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(...st.body,10,4,16),paint);body.position.y=bodyY;body.castShadow=true;g.add(body);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(...st.cabin),glass);cabin.position.set(0,st.cabinY,st.cabinZ);cabin.castShadow=true;g.add(cabin);
  // Slanted front and rear glass give each roofline a more car-like profile.
  const frontGlass=new THREE.Mesh(new THREE.BoxGeometry(st.cabin[0]*.91,.055,.72),glass);
@@ -178,7 +178,7 @@ function makeCar(color=0x1f91b9,styleIndex=1){
  if(st.spoiler){const wing=new THREE.Mesh(new THREE.BoxGeometry(st.body[0]*.88,.1,.34),paint);wing.position.set(0,st.roof-.12,-st.body[2]*.43);g.add(wing);for(const x of [-.62,.62]){const post=new THREE.Mesh(new THREE.BoxGeometry(.07,.32,.08),trim);post.position.set(x,st.roof-.3,-st.body[2]*.43);g.add(post);}}
  if(st.scoop){const scoop=new THREE.Mesh(new THREE.BoxGeometry(.62,.12,.42),dark);scoop.position.set(0,bodyY+.39,.15);g.add(scoop);}
  if(st.roofRack){for(const x of [-.72,.72]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.07,.09,1.85),alloy);rail.position.set(x,2.2,-.18);g.add(rail);}}
- g.userData.wheels=wheels;g.userData.damageParts=damageParts;g.userData.modelName=st.name;return g;
+ g.userData.wheels=wheels;g.userData.bodyMesh=body;g.userData.damageParts=damageParts;g.userData.modelName=st.name;return g;
 }
 // Distinct landmarks: fuel stop, pocket park and industrial yard.
 function landmarkBox(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,.78,.08));m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;city.add(m);return m;}
@@ -361,6 +361,29 @@ function updateImpactParticles(dt){
  impactGeo.attributes.position.needsUpdate=true;
 }
 const looseParts=[];
+function deformVehicle(vehicle,worldHit,power=1){
+ const body=vehicle?.mesh?.userData?.bodyMesh;if(!body||power<5)return;
+ vehicle.mesh.updateMatrixWorld(true);
+ const local=vehicle.mesh.worldToLocal(worldHit.clone());local.y-=body.position.y;
+ const pos=body.geometry.attributes.position, radius=THREE.MathUtils.clamp(1.05+power*.018,1.05,2.05);
+ const strength=THREE.MathUtils.clamp(power*.008,.035,.34);
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+  const dx=x-local.x,dy=(y-local.y)*.8,dz=z-local.z;
+  const distance=Math.sqrt(dx*dx+dy*dy+dz*dz);
+  if(distance>=radius)continue;
+  const falloff=Math.pow(1-distance/radius,2),amount=strength*falloff;
+  if(Math.abs(local.x)>Math.abs(local.z)){
+   pos.setX(i,x-Math.sign(local.x||1)*amount);
+   pos.setY(i,y-amount*.22);
+  }else{
+   pos.setZ(i,z-Math.sign(local.z||1)*amount);
+   pos.setY(i,y-amount*.3);
+  }
+ }
+ pos.needsUpdate=true;body.geometry.computeVertexNormals();body.geometry.computeBoundingSphere();
+ vehicle.damage=(vehicle.damage||0)+strength;
+}
 function damageVehicle(vehicle,power=1){
  if(!vehicle||vehicle.damageCooldown>0)return;const part=vehicle.mesh.userData.damageParts?.find(item=>item.visible);if(!part)return;
  vehicle.damageCooldown=1.1;vehicle.mesh.updateMatrixWorld(true);
@@ -439,7 +462,7 @@ function update(dt){
   let crash=blocked(nx,nz,1.65),struckVehicle=null;
   for(const other of [...cars,...traffic])if(other!==c&&Math.hypot(nx-other.mesh.position.x,nz-other.mesh.position.z)<3.1){crash=true;struckVehicle=other;}
   let struckPedestrian=null;for(const ped of pedestrians){if(!ped.fallen&&Math.hypot(nx-ped.mesh.position.x,nz-ped.mesh.position.z)<1.85){struckPedestrian=ped;break;}}
-  if(crash){const impact=Math.abs(c.speed);c.speed*=-.22;emitImpact(new THREE.Vector3(nx,.55,nz),Math.min(3,impact*.055));damageVehicle(c,impact);if(struckVehicle)damageVehicle(struckVehicle,impact);notify('COLLISION');}
+  if(crash){const impact=Math.abs(c.speed),hitPoint=new THREE.Vector3(nx,.55,nz);c.speed*=-.22;emitImpact(hitPoint,Math.min(3,impact*.055));deformVehicle(c,hitPoint,impact);damageVehicle(c,impact);if(struckVehicle){deformVehicle(struckVehicle,hitPoint,impact*.72);damageVehicle(struckVehicle,impact*.72);}notify('COLLISION');}
   else{c.mesh.position.x=THREE.MathUtils.clamp(nx,-extent*spacing,extent*spacing);c.mesh.position.z=THREE.MathUtils.clamp(nz,-extent*spacing,extent*spacing);}
   if(struckPedestrian&&Math.abs(c.speed)>7)knockDownPedestrian(struckPedestrian,Math.abs(c.speed),c.heading);
   c.mesh.rotation.y=c.heading;c.mesh.userData.wheels.forEach(w=>{w.rotation.x-=c.speed*dt*1.8;});updateVehicleSuspension(c,dt,performance.now());
