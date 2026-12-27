@@ -198,10 +198,12 @@ const gullwingTemplate=await new Promise<THREE.Group>((resolve,reject)=>{
  new GLTFLoader().load('./models/gullwing-door-supercar.glb',gltf=>resolve(gltf.scene),undefined,reject);
 });
 function makeGullwingCar(){
- const car=gullwingTemplate.clone(true);
+ // Keep the vehicle's world pivot at road level, regardless of the GLB's original origin.
+ const car=new THREE.Group();
  car.name='Gullwing Supercar';
- car.scale.setScalar(2.35);
- car.traverse(obj=>{
+ const model=gullwingTemplate.clone(true);
+ model.scale.setScalar(2.35);
+ model.traverse(obj=>{
   if(obj instanceof THREE.Mesh){
    obj.geometry=obj.geometry.clone();
    if(Array.isArray(obj.material))obj.material=obj.material.map(m=>m.clone());
@@ -212,6 +214,10 @@ function makeGullwingCar(){
    if(!car.userData.bodyMesh)car.userData.bodyMesh=obj;
   }
  });
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model);
+ if(Number.isFinite(bounds.min.y))model.position.y-=bounds.min.y;
+ car.add(model);
  car.userData.modelName='Gullwing Supercar';
  car.userData.wheels=[];
  car.userData.damageParts=[];
