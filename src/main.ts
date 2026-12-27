@@ -13,21 +13,21 @@ const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
 const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
 mount.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc9e5ff,0x293342,1.8));
-const sun=new THREE.DirectionalLight(0xffe1b3,3.2);sun.position.set(-90,130,65);sun.castShadow=true;
+scene.add(new THREE.HemisphereLight(0xc9e5ff,0x293342,1.35));
+const sun=new THREE.DirectionalLight(0xffe1b3,2.55);sun.position.set(-90,130,65);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;sun.shadow.bias=-.0002;scene.add(sun);
-const fill=new THREE.DirectionalLight(0x79aaff,.75);fill.position.set(90,50,-100);scene.add(fill);
+const fill=new THREE.DirectionalLight(0x79aaff,.5);fill.position.set(90,50,-100);scene.add(fill);
 
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.55,.82);composer.addPass(bloom);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.24,.45,.9);composer.addPass(bloom);
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},saturation:{value:1.08},contrast:{value:1.04},tint:{value:new THREE.Vector3(1.015,1.025,1.045)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform sampler2D tDiffuse;uniform float saturation;uniform float contrast;uniform vec3 tint;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.2126,.7152,.0722));c.rgb=mix(vec3(l),c.rgb,saturation);c.rgb=(c.rgb-.5)*contrast+.5;c.rgb*=tint;gl_FragColor=c;}'});
 composer.addPass(grade);composer.addPass(new OutputPass());
 
 const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
-const groundMat=mat(0x68747a,1),roadMat=mat(0xffffff,.96),sideMat=mat(0xc3c5c0,.98);
+const groundMat=mat(0x68747a,1),roadMat=mat(0xffffff,.96),sideMat=new THREE.MeshBasicMaterial({color:0xffffff,roughness:1});
 function makeSurfaceTexture(base,cracked=false){
  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);
  for(let i=0;i<18000;i++){const v=Math.floor(Math.random()*34);x.fillStyle='rgba('+v+','+v+','+v+','+(Math.random()*.18)+')';const px=Math.random()*512,py=Math.random()*512;x.fillRect(px,py,Math.random()*2+1,Math.random()*2+1);}
@@ -35,8 +35,8 @@ function makeSurfaceTexture(base,cracked=false){
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
 }
 const asphaltTexture=makeSurfaceTexture('#30363a',true);asphaltTexture.repeat.set(1,18);
-const concreteTexture=makeSurfaceTexture('#686d6a',true);concreteTexture.repeat.set(2,2);
-roadMat.map=asphaltTexture;roadMat.roughness=.98;sideMat.map=concreteTexture;sideMat.roughness=.96;
+const concreteTexture=makeSurfaceTexture('#686e69',true);concreteTexture.repeat.set(2,2);
+roadMat.map=asphaltTexture;roadMat.roughness=.98;sideMat.map=concreteTexture;sideMat.toneMapped=true;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.14;ground.receiveShadow=true;scene.add(ground);
 const city=new THREE.Group();scene.add(city);
 const roadWidth=13, block=38, spacing=block+roadWidth, extent=5;
@@ -64,7 +64,7 @@ for(let gx=-extent;gx<=extent;gx++)for(let gz=-extent;gz<=extent;gz++){
  }
 }
 const curbGeo=new THREE.BoxGeometry(block+2,.45,block+2);
-const curbMat=mat(0x777e7b,.98);
+const curbMat=mat(0x555d58,.99);
 const windowsMat=new THREE.MeshStandardMaterial({color:0xffd88a,emissive:0xffa53d,emissiveIntensity:1.5,roughness:.35});
 const buildings=[], treePositions=[], lampPositions=[];
 let seed=982451653;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
